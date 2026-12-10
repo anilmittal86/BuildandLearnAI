@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The 1994 File-Shrinking Trick Powering Every Modern AI — Build and Learn AI</title>
+  <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/02_bpe/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="The 1994 File-Shrinking Trick Powering Every Modern AI">
+  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/02_bpe/assets/01_bpe_merge_steps.png">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 0 20px;
+      color: #0F172A;
+      background: #FFFFFF;
+      line-height: 1.7;
+      font-size: 18px;
+    }
+    .kicker {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: #0284C7;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 2.1em; line-height: 1.2; margin-top: 0; }
+    h2 { font-size: 1.45em; margin-top: 2em; }
+    figure { margin: 28px 0; text-align: center; }
+    figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #E2E8F0; }
+    figcaption { font-size: 14px; color: #64748B; margin-top: 8px; }
+    blockquote { border-left: 3px solid #0EA5E9; margin: 24px 0; padding: 8px 18px; color: #334155; background: #F8FAFC; }
+    code { background: #F1F5F9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    hr { border: 0; border-top: 1px solid #E2E8F0; margin: 32px 0; }
+    a { color: #0284C7; }
+  </style>
+</head>
+<body>
+  <article>
+<p class="kicker"><strong>BUILD AND LEARN AI · PART 2</strong></p>
+<h1>The 1994 File-Shrinking Trick Powering Every Modern AI</h1>
+<p><em>New here? In <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/01_training_data_and_tokens/">Part 1</a>, we treated the tokenizer like a black box and watched it chop <code>&quot;samosas&quot;</code> and <code>&quot;unforgettably&quot;</code> into pieces. Today we pop open the lid.</em></p>
+<p>Here is a plot twist most AI hype threads leave out.</p>
+<p>Before a massive language model thinks a single thought, the very first thing touching your prompt isn&#x27;t a neural network at all.</p>
+<p>It&#x27;s a greedy, 30-line file-shrinking trick invented by a software programmer named <strong>Philip Gage</strong> in a <strong>1994 <em>C Users Journal</em></strong> article—back when most of us were still using floppy disks.</p>
+<p>For over twenty years, that trick sat quietly in data compression software. Then in <strong>2015</strong>, researchers at the University of Edinburgh (<strong>Rico Sennrich, Barry Haddow, and Alexandra Birch</strong>) realized it solved AI&#x27;s biggest headache: rare and unseen words.</p>
+<p>Today, every major language model runs a version of it—called <strong>Byte Pair Encoding (BPE)</strong>—on raw bytes, so the model never freezes on a typo, a new slang word, or a different script.</p>
+<hr>
+<h2>How BPE Works: Lego Bricks That Build Any Word</h2>
+<p>Forget formulas and textbooks. Imagine dumping out a giant box of tiny 1×1 Lego studs—just individual letters like <code>f</code>, <code>a</code>, <code>s</code>, <code>t</code>, <code>e</code>, <code>r</code>.</p>
+<p>If you have to build a whole essay using only 1×1 studs, your hands will fall off. Your sentences turn into painfully long chains of single characters.</p>
+<p>So how do you speed things up? You build bigger <strong>Lego bricks</strong> out of the pieces that always sit together.</p>
+<p>The BPE factory runs four tiny steps on repeat:</p>
+<ol>
+<li><strong>Start small:</strong> Break every word in your training text into single characters.</li>
+<li><strong>Count neighbors:</strong> Scan the text and ask, <em>&quot;Which two pieces sit side by side most often?&quot;</em></li>
+<li><strong>Glue the winner:</strong> Snap that winning pair into one solid brick everywhere it appears.</li>
+<li><strong>Repeat:</strong> Keep counting and gluing until your Lego box has as many bricks as you want.</li>
+</ol>
+<p>No grammar rules. No dictionary. No neural network. Just counting and gluing.</p>
+<p>Let&#x27;s watch those first five merges happen on five tiny words: <code>&quot;fast faster fastest newer newest&quot;</code>.</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/02_bpe/assets/01_bpe_merge_steps.png" alt="Watching BPE Snap Characters Into Lego Bricks"><figcaption>Starting from 28 single-character studs, just 5 greedy merges shrink the phrase to 13 bricks—snap by snap, chunks like <code>st</code>, <code>fast</code>, and <code>ne</code> form automatically.</figcaption></figure>
+<p>Look at what happened without a single English lesson. Because <code>s</code> and <code>t</code> sat next to each other five times, BPE glued them first. Then <code>f</code> + <code>a</code> became <code>fa</code>, and <code>fa</code> + <code>st</code> snapped straight into <code>fast</code>.</p>
+<hr>
+<h2>Why Bigger Isn&#x27;t Always Better: The Lego Box Trade-Off</h2>
+<p>If gluing pairs makes your prompts shorter, why not keep gluing until every sentence in the world is one giant brick?</p>
+<p>Think about carrying a Lego box to a friend&#x27;s house.</p>
+<ul>
+<li><strong>Too few merges:</strong> Your box only holds 26 single-letter studs. Prompts stay huge, and the AI takes forever to read them.</li>
+<li><strong>Too many merges:</strong> Your box swells to millions of custom one-off bricks—most of which you&#x27;ll barely ever touch again.</li>
+</ul>
+<p>Somewhere in the middle sits a sweet spot. Modern models usually stop around <strong>32,000 to 100,000</strong> bricks—short prompts, manageable box.</p>
+<p>When we run our tiny 30-line BPE loop for 45 merges on a short everyday paragraph about chai, cricket, and coding, you can literally watch those character studs snap into bricks live:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/02_bpe/assets/02_bpe_live_compression.gif" alt="Watching BPE Compress Our Chai, Cricket and Coding Paragraph Live"><figcaption>Watch the first sentence collapse from three rows of raw letters down to two rows of solid bricks—<code>hot</code>, <code>chai</code>, <code>cricket</code>, <code>the</code>, and <code>coding</code> snap together right before your eyes.</figcaption></figure>
+<p>And here is what that full 45-merge run looks like as a trade-off chart:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/02_bpe/assets/02_compression_vs_vocab.png" alt="The BPE Trade-Off: When Is Your Lego Box Big Enough?"><figcaption>Top: The paragraph shrinks from 325 character studs to 165 tokens as the Lego box grows from 25 to 70 bricks. Bottom: The first brick saves 16 tokens on its own, while later bricks save just 2 tokens each.</figcaption></figure>
+<p>Look at those orange bars at the bottom left. The first dozen merges do the heavy lifting—after that, every extra brick barely shrinks your text anymore.</p>
+<p>And what actually ended up inside our custom Lego box after those 45 rounds?</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/02_bpe/assets/03_learned_lego_bricks.png" alt="Inside Your Custom Lego Box: Top Bricks BPE Invented"><figcaption>Common word endings (<code>ing</code>, <code>er</code>) and frequent words from our paragraph (<code>the</code>, <code>and</code>, <code>chai</code>) emerged purely from counting neighbor pairs.</figcaption></figure>
+<p>Look at that list: <code>ing</code>, <code>er</code>, <code>the</code>, <code>and</code>, <code>chai</code>. A 30-line counting loop invented real English suffixes and our favorite evening drink without knowing a single word of English.</p>
+<hr>
+<h2>Why This Explains Part 1&#x27;s &quot;Token Tax&quot;</h2>
+<p>Now that you&#x27;ve seen the BPE factory up close, Part 1&#x27;s language mystery makes total sense.</p>
+<p>Remember how <code>&quot;Good morning, how are you today?&quot;</code> took <strong>8 tokens</strong> in English, <strong>26</strong> in Hindi, and <strong>36</strong> in Bengali?</p>
+<p>It isn&#x27;t because Hindi or Bengali are &quot;harder.&quot; It&#x27;s because BPE is a popularity contest.</p>
+<p>When you feed the BPE factory mostly English text, common English chunks win every counting round and get molded into big, comfortable bricks. Underrepresented scripts barely show up in the count, so they&#x27;re left building whole words out of tiny single-byte studs.</p>
+<hr>
+<h2>Build &amp; Learn (≤15 Minutes): Run Your Own 30-Line BPE Loop in Colab</h2>
+<p>Time to watch BPE invent bricks from scratch in your browser. No GPU, no API keys, and <strong>zero tokenizer libraries</strong>—just plain Python running in Google Colab in under two minutes.</p>
+<p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/02_bpe/02_bpe_lego_bricks.ipynb">Open in Google Colab</a></strong></p>
+<p>Once the notebook opens, press <strong>Shift + Enter</strong> (or click the Play ▶ button) from top to bottom:</p>
+<ul>
+<li><strong>Step 1 — Load the visual helpers (collapsed):</strong> Click Play once to load the chart-drawing helpers behind the scenes. All plotting boilerplate stays tucked away so you only read what matters.</li>
+<li><strong>Step 2 — Read the 30-line BPE loop:</strong> Scan the plain-Python merge function. You&#x27;ll literally see all three steps—count pairs, pick the winner, glue it—right in front of you.</li>
+<li><strong>Step 3 — Watch 5 merges happen live:</strong> Run it on <code>&quot;fast faster fastest newer newest&quot;</code> and watch the merge ladder chart draw right below the cell.</li>
+<li><strong>Step 4 — Run 45 merges on a paragraph:</strong> Watch the animated Lego-brick compression play live below the cell as the text shrinks from 325 studs to 165 bricks, then inspect the trade-off chart and top 15 bricks BPE invented.</li>
+<li><strong>Step 5 — Try It Yourself!:</strong> Paste your own line—a piece of cricket commentary, a Hinglish WhatsApp message, or a list of words—tweak the number of merges, and watch BPE build a custom Lego box for <em>your</em> words.</li>
+</ul>
+<hr>
+<h2>The Simple Takeaway</h2>
+<ul>
+<li><strong>AI&#x27;s front door is a 1994 compression trick:</strong> Byte Pair Encoding builds words out of reusable subword Lego bricks simply by counting which neighbors sit together most often.</li>
+<li><strong>There&#x27;s no magic dictionary inside:</strong> Common suffixes (<code>ing</code>, <code>er</code>) and frequent words (<code>the</code>, <code>chai</code>) emerge automatically from your training text—which also explains why non-English scripts pay a token tax.</li>
+<li><strong>Compression trades off against memory:</strong> More merges mean shorter prompts, at the cost of a bigger Lego box—so real LLMs stop around 32K–100K bricks.</li>
+</ul>
+<hr>
+<blockquote><p><strong>Read the full series:</strong> <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI — Complete Reading List</a><br>
+<strong>Up next (Part 3): Embeddings —</strong> <em>Now that every Lego brick has a number ID, how does AI learn that &quot;chai&quot; and &quot;coffee&quot; live in the same neighborhood? Think of a city map.</em></p></blockquote>
+  </article>
+</body>
+</html>

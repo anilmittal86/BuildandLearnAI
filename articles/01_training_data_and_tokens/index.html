@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why AI Is Really Just &quot;What It Reads&quot; (And How It Chops Your Words) — Build and Learn AI</title>
+  <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/01_training_data_and_tokens/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Why AI Is Really Just &quot;What It Reads&quot; (And How It Chops Your Words)">
+  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/01_training_data_and_tokens/assets/03_training_data_scale.png">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 0 20px;
+      color: #0F172A;
+      background: #FFFFFF;
+      line-height: 1.7;
+      font-size: 18px;
+    }
+    .kicker {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: #0284C7;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 2.1em; line-height: 1.2; margin-top: 0; }
+    h2 { font-size: 1.45em; margin-top: 2em; }
+    figure { margin: 28px 0; text-align: center; }
+    figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #E2E8F0; }
+    figcaption { font-size: 14px; color: #64748B; margin-top: 8px; }
+    blockquote { border-left: 3px solid #0EA5E9; margin: 24px 0; padding: 8px 18px; color: #334155; background: #F8FAFC; }
+    code { background: #F1F5F9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    hr { border: 0; border-top: 1px solid #E2E8F0; margin: 32px 0; }
+    a { color: #0284C7; }
+  </style>
+</head>
+<body>
+  <article>
+<p class="kicker"><strong>BUILD AND LEARN AI · PART 1</strong></p>
+<h1>Why AI Is Really Just &quot;What It Reads&quot; (And How It Chops Your Words)</h1>
+<p><em>New here? In <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/00_Welcome_to_AI/">Part 0</a>, we saw how machines picked up human-like skills and built a tiny voice-to-Bengali app in Colab.</em></p>
+<p>You can usually tell what someone reads just by talking to them for five minutes.</p>
+<p>A friend who reads finance blogs all day thinks in stock tickers and interest rates. Another who lives on cricket forums talks in pitch conditions and strike rates. Ask the finance friend about yesterday&#x27;s Ranji match, and they&#x27;ll just shrug.</p>
+<p>Neither of them is smarter than the other. It simply wasn&#x27;t in their reading diet.</p>
+<p>AI models work the exact same way: <strong>you are what you read.</strong></p>
+<hr>
+<h2>What &quot;Training Data&quot; Actually Means</h2>
+<p>Before an AI model can answer a single question, someone has to feed it mountains of text.</p>
+<p>Web pages, books, Wikipedia articles, public code, news archives—all of that reading material is called <strong>training data</strong>.</p>
+<p>During training, the model doesn&#x27;t memorize facts like a database. Instead, it picks up patterns from what shows up often, and what rarely appears at all.</p>
+<p>So if a model read billions of English articles and only a tiny sliver of Hindi or Bengali, two things happen naturally:</p>
+<ul>
+<li><strong>Its strengths mirror its reading list:</strong> It writes crisp English and clean Python code because it has seen millions of examples.</li>
+<li><strong>Its blind spots mirror what was missing:</strong> Local idioms, regional languages, or niche domains feel clumsy because the model barely saw them.</li>
+</ul>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/01_training_data_and_tokens/assets/03_training_data_scale.png" alt="You Are What You Read: How Big Is LLM Training Data"><figcaption>From one WhatsApp message to ~12 trillion tokens—a modern LLM reads roughly 120 million novels worth of text.</figcaption></figure>
+<p>Look at that scale jump. A single WhatsApp message is around 20 pieces of text. Modern language models read around <strong>12 trillion</strong> pieces.</p>
+<p>When something reads 120 million novels worth of text, it starts sounding remarkably fluent—until you step outside what it read.</p>
+<hr>
+<h2>Computers Don&#x27;t Read Words—They Read Tokens</h2>
+<p>Here is the catch. You and I read sentences word by word, letter by letter.</p>
+<p>A computer chip only understands numbers. You can&#x27;t feed the word <code>&quot;samosas&quot;</code> straight into silicon and expect it to know what to do.</p>
+<p>So before an AI model reads <em>anything</em>, a small helper tool called a <strong>tokenizer</strong> chops your text into bite-sized chunks called <strong>tokens</strong>.</p>
+<p>Sometimes a token is a whole common word. Sometimes it&#x27;s half a word, a single punctuation mark, or even a space glued onto the front of the next word.</p>
+<p>Let&#x27;s look at one real example from GPT-4&#x27;s tokenizer:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/01_training_data_and_tokens/assets/01_token_chunks.png" alt="How AI Reads One Sentence (Not Word by Word!)"><figcaption>Our 8-word sentence turns into 14 tokens. Notice how spaces (<code>·</code>) stick to the next word, <code>&quot;samosas&quot;</code> splits into <code>sam</code> + <code>osas</code>, and <code>&quot;unforgettably&quot;</code> breaks into 4 pieces.</figcaption></figure>
+<p>Look closely at what happened there. That sentence only had 8 English words, yet the AI saw <strong>14 chunks</strong>.</p>
+<ul>
+<li>Common words like <code>ordered</code>, <code>hot</code>, and <code>crispy</code> stayed intact in one piece.</li>
+<li><code>&quot;samosas&quot;</code> wasn&#x27;t common enough in its reading diet, so it got split into <code>sam</code> and <code>osas</code>.</li>
+<li>A long word like <code>&quot;unforgettably&quot;</code> got chopped into four reusable Lego pieces: <code>un</code>, <code>forget</code>, <code>t</code>, <code>ably</code>.</li>
+</ul>
+<hr>
+<h2>The Hidden &quot;Token Tax&quot; on Non-English Languages</h2>
+<p>Remember our Bengali translator from Part 0? Here is where training data and tokens collide in the real world.</p>
+<p>Because most popular tokenizers learned their chunks mostly from English text, everyday English words get neat single tokens.</p>
+<p>Write the <strong>exact same sentence</strong> in Hindi or Bengali, and the tokenizer doesn&#x27;t recognize whole words anymore. It panics and chops your sentence into tiny, expensive fragments.</p>
+<p>Let&#x27;s test <code>&quot;Good morning, how are you today?&quot;</code> across five formats using the exact same tokenizer:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/01_training_data_and_tokens/assets/02_language_token_tax.png" alt="Same Meaning, Different Token Cost"><figcaption>Saying &quot;Good morning, how are you today?&quot; takes 8 tokens in English, 14 in Hinglish (<code>Subah namaste, aaj aap kaise hain?</code>), 26 in Hindi (<code>सुप्रभात, आज आप कैसे हैं?</code>), and 36 in Bengali (<code>সুপ্রভাত, আজ আপনি কেমন আছেন?</code>).</figcaption></figure>
+<p>That gap isn&#x27;t a tiny detail. It&#x27;s a <strong>4.5× token tax</strong>.</p>
+<p>If you build an AI app for Indian users in Bengali or Hindi, the model has to process three to four times more tokens for the exact same thought—making responses slower and costlier, simply because of what the tokenizer read first.</p>
+<hr>
+<h2>Build &amp; Learn (≤15 Minutes): Count Tokens in Google Colab</h2>
+<p>Enough reading—let&#x27;s run a real tokenizer yourself and watch it chop your own sentences right in your browser.</p>
+<p>No Python setup, no GPU, and no API key needed. Everything lives in a ready-to-run <strong>Google Colab</strong> notebook.</p>
+<p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/01_training_data_and_tokens/article_1_tokens.ipynb">Open in Google Colab</a></strong></p>
+<p>Once it&#x27;s open, just press <strong>Shift + Enter</strong> (or click the Play ▶ button) on each cell from top to bottom.</p>
+<h3>What Each Step in the Notebook Does</h3>
+<p><em>(All the chart-drawing boilerplate is tucked inside a collapsed <strong>Step 1</strong> cell, so you only see the 5–10 lines of real AI code that matter.)</em></p>
+<ul>
+<li><strong>Step 1 — Setup &amp; Chart Helpers (Collapsed):</strong> Click ▶ once to install <code>tiktoken</code> and load the plotting helpers behind the scenes. You don&#x27;t need to read any matplotlib code.</li>
+</ul>
+<ul>
+<li><strong>Step 2 — Chop one sentence (6 lines):</strong> Loads GPT-4&#x27;s real tokenizer (<code>cl100k_base</code>), chops <code>sentence</code> into tokens, prints the count, and draws the pastel token blocks right below the cell.</li>
+</ul>
+<ul>
+<li><strong>Step 3 — Test the &quot;Language Token Tax&quot; (10 lines):</strong> Runs <code>enc.encode(text)</code> on the exact same greeting in English, Python, Hinglish, Hindi, and Bengali, then plots the bar chart comparing their token counts.</li>
+</ul>
+<ul>
+<li><strong>Step 4 — Plot the training-data scale (1 line):</strong> Draws the log-scale chart from a 20-token WhatsApp message all the way up to 12 trillion tokens.</li>
+</ul>
+<h3>Play With It</h3>
+<p>Inside <strong>Step 2</strong>, change <code>SAMPLE_SENTENCE</code> to:</p>
+<ul>
+<li>Your full name or hometown</li>
+<li>A line of Hinglish from your last WhatsApp chat</li>
+<li>A weird made-up word or a long URL</li>
+</ul>
+<p>Press <strong>Shift + Enter</strong> on just that cell, and watch the chart redraw with your own words in one second.</p>
+<hr>
+<h2>The Simple Takeaway</h2>
+<ul>
+<li><strong>You are what you read:</strong> An AI model&#x27;s strengths, accents, and blind spots come straight from the trillions of tokens it read during training.</li>
+<li><strong>Tokens aren&#x27;t words:</strong> Text gets chopped into common chunks before a model ever sees it—spaces, punctuation, and rare words all count.</li>
+<li><strong>Training mix hits your wallet:</strong> Non-English scripts like Hindi and Bengali often burn 3× to 4.5× more tokens for the exact same meaning.</li>
+</ul>
+<hr>
+<p><em>Next up in Part 2: how AI actually decides where to chop words—like Lego bricks.</em></p>
+<p><strong><a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Read the full Build and Learn AI series →</a></strong></p>
+  </article>
+</body>
+</html>

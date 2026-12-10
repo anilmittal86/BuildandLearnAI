@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Article 0: What Is AI? (And Why We Are Going to Build Our Way Through It) — Build and Learn AI</title>
+  <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/00_Welcome_to_AI/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Article 0: What Is AI? (And Why We Are Going to Build Our Way Through It)">
+  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/00_Welcome_to_AI/images/article_0_sensors_vs_ai.png">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 0 20px;
+      color: #0F172A;
+      background: #FFFFFF;
+      line-height: 1.7;
+      font-size: 18px;
+    }
+    .kicker {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: #0284C7;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 2.1em; line-height: 1.2; margin-top: 0; }
+    h2 { font-size: 1.45em; margin-top: 2em; }
+    figure { margin: 28px 0; text-align: center; }
+    figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #E2E8F0; }
+    figcaption { font-size: 14px; color: #64748B; margin-top: 8px; }
+    blockquote { border-left: 3px solid #0EA5E9; margin: 24px 0; padding: 8px 18px; color: #334155; background: #F8FAFC; }
+    code { background: #F1F5F9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    hr { border: 0; border-top: 1px solid #E2E8F0; margin: 32px 0; }
+    a { color: #0284C7; }
+  </style>
+</head>
+<body>
+  <article>
+<h1>Article 0: What Is AI? (And Why We Are Going to Build Our Way Through It)</h1>
+<p>For a long time, machines were just metal and wires doing one fixed job.</p>
+<p>If you wanted a machine to know it was raining, you attached a rain sensor. If you wanted it to stop before hitting a wall, you gave it a distance sensor. It couldn’t <em>understand</em> anything—it just reacted to a trigger.</p>
+<p>Today, something wild has happened. Those same pieces of metal and silicon can now see, hear, talk, think, and take decisions. They are starting to pick up human-like capabilities.</p>
+<p>That is really what AI is at its core—teaching machines to handle the messy, everyday things humans do naturally.</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/00_Welcome_to_AI/images/article_0_sensors_vs_ai.png" alt="Same Job, Different Brain: Stopping Before an Obstacle — Before AI vs. With AI"></figure>
+<h2>Why This Series Exists</h2>
+<p>If you open LinkedIn or X right now, it feels like everyone is an AI expert. Every morning there is a new model, a new acronym, and a new thread making you feel like you’re already behind.</p>
+<p>Honestly? Even as a Machine Learning engineer who works in this space every day, it gets exhausting.</p>
+<p>Most tutorials make it worse. They throw heavy words at you on day one—<em>transformers, embeddings, backpropagation, quantization</em>—until your brain shuts down and you close the tab.</p>
+<p>Think of this article as a <strong>trailer for a different kind of series</strong>: <strong>Build and Learn AI</strong>.</p>
+<p>Here is my one simple rule: <strong>if I can&#x27;t explain a concept using a simple, everyday example, I won&#x27;t put it in.</strong> And in every single article, we will spend less than 30 minutes actually building something small so you get into the habit of working <em>with</em> AI, not just reading about it.</p>
+<h2>What We Will Build &amp; Learn Together</h2>
+<p>We are going to go from the absolute basics all the way to running models on your own laptop—one bite-sized piece at a time:</p>
+<ol>
+<li><strong>Inputs (Articles 1–4):</strong> How machines turn human language into something they can actually read (tokens, embeddings, and word order).</li>
+<li><strong>Building Blocks (Articles 5–14):</strong> The Lego pieces inside modern AI—from attention to stacking a full transformer block.</li>
+<li><strong>Architectures (Articles 15–18):</strong> The different &quot;shapes&quot; of AI models (like GPT, BERT, translators, and Mixture of Experts).</li>
+<li><strong>Training (Articles 19–22):</strong> How a model learns from its mistakes, gets smarter, and learns to follow human feedback.</li>
+<li><strong>Inference (Articles 23–24):</strong> What actually happens when you type a prompt and the model generates an answer.</li>
+<li><strong>Compute &amp; Memory (Articles 25–28):</strong> Why AI needs big GPUs, what VRAM actually does, and how model size works.</li>
+<li><strong>Efficiency (Articles 29–32):</strong> Clever tricks (like LoRA and quantization) that let you run and fine-tune models without a supercomputer.</li>
+<li><strong>The Finale (Article 33):</strong> Tracing one single sentence from start to finish through everything we built.</li>
+</ol>
+<p><em>(We will keep updating this roadmap as we go along.)</em></p>
+<h2>Your First 30-Minute Build: Talk in Your Language, Hear It in Bengali</h2>
+<p>Before we learn a single piece of theory, let’s see that &quot;machines can hear and talk&quot; idea in action.</p>
+<p>For our opener build, we are going to put together a tiny application that listens to your input speech and converts it into another language—<strong>Bengali</strong>.</p>
+<p>Here is the simple flow of what we are building:</p>
+<ol>
+<li><strong>Listen:</strong> Record a short sentence from your microphone (Speech-to-Text).</li>
+<li><strong>Translate:</strong> Pass that text to a lightweight translation model to turn it into Bengali.</li>
+<li><strong>Speak (Optional):</strong> Play the Bengali translation back out loud.</li>
+</ol>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/00_Welcome_to_AI/images/article_0_voice_to_bengali_flow.png" alt="Under the Hood: Your Voice to Bengali in 3 Steps"></figure>
+<p>Notice how this isn&#x27;t one giant magical brain doing everything. It&#x27;s three small, focused models passing the baton in a relay race—plus a quick visual chart at the end so you can <em>see</em> your voice wave and where the time went.</p>
+<h2>How to Run This in Google Colab (No Setup on Your Laptop)</h2>
+<p>Instead of making you install Python or fight setup errors on your machine, I put the whole build inside a ready-to-run <strong>Google Colab</strong> notebook. Colab is a free Python playground that runs in your browser on Google&#x27;s computers.</p>
+<p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/00_Welcome_to_AI/notebooks/article_0_voice_to_bengali.ipynb">Open the Article 0 Colab Notebook</a></strong></p>
+<p>Once you have the notebook open:</p>
+<ol>
+<li><em>(Optional, makes it faster)</em> Click <strong>Runtime → Change runtime type</strong>, select <strong>T4 GPU</strong>, and hit <strong>Save</strong>.</li>
+<li>Run each cell from top to bottom with <strong>Shift + Enter</strong> (or click the Play ▶ button).</li>
+</ol>
+<h2>What Each Step in the Notebook Does</h2>
+<p>You don&#x27;t need to memorize the code—just follow what each block is doing in plain English as you click Play:</p>
+<ul>
+<li><strong>Step 1 — Install the tools:</strong> Downloads four lightweight Python packages into Colab: <code>transformers</code> (to run the AI models), <code>gTTS</code> (to speak Bengali out loud), <code>gradio</code> (to give you a microphone button in the browser), and <code>librosa</code> (to draw your voice wave).</li>
+</ul>
+<ul>
+<li><strong>Step 2 — Load the models once:</strong> Checks if a free GPU is available, then loads two pre-trained models into memory: <code>whisper-tiny</code> to turn your spoken English into text, and Meta&#x27;s <code>nllb-200</code> to translate English into Bengali (<code>ben_Beng</code>). Loading them in their own cell means Colab doesn&#x27;t re-download them every time you speak.</li>
+</ul>
+<ul>
+<li><strong>Step 3 — Listen, Translate, and Speak:</strong> Wires the three-step relay together inside one function. First, Whisper listens to your recording and writes down the English sentence. Next, NLLB translates that sentence into Bengali script. Finally, <code>gTTS</code> turns the Bengali text into a playable <code>.mp3</code> audio clip.</li>
+</ul>
+<ul>
+<li><strong>Step 4 — Visualize &amp; Launch the App:</strong> Plots two quick charts—your actual recorded sound wave and how many seconds each AI step took—so you can <em>see</em> what happened under the hood. Then <strong>Gradio</strong> opens a small web app right below the cell with a <strong>Record</strong> button and <strong>Submit</strong> button.</li>
+</ul>
+<blockquote><p><strong>Why Gradio?</strong> Because Colab runs on Google&#x27;s cloud servers and not on your laptop, regular Python audio libraries can&#x27;t access your microphone. Gradio solves that by giving you a clean browser mic button in one line of code.</p></blockquote>
+<h3>Quick Tips When You Run It</h3>
+<ul>
+<li><strong>Mic permission blocked?</strong> Sometimes your browser blocks microphone access inside Colab&#x27;s small preview box. Just click the <strong><code>https://....gradio.live</code></strong> link printed right below the last cell, allow microphone access there, and try again.</li>
+<li><strong>Want to try another language?</strong> Inside the notebook, swap <code>&quot;ben_Beng&quot;</code> for <code>&quot;hin_Deva&quot;</code> (Hindi) or <code>&quot;tam_Taml&quot;</code> (Tamil), and change <code>lang=&quot;bn&quot;</code> in <code>gTTS</code> to <code>&quot;hi&quot;</code> or <code>&quot;ta&quot;</code>.</li>
+</ul>
+<h2>What You Just Learned (And Built)</h2>
+<ul>
+<li><strong>AI isn&#x27;t magic—it&#x27;s pattern learning:</strong> Old machines needed rigid sensor rules. Modern models learn messy human skills like hearing and translating straight from examples.</li>
+<li><strong>Real AI apps are pipelines:</strong> You didn&#x27;t build one giant model. You connected three small, specialized models (<code>Whisper</code> → <code>NLLB</code> → <code>gTTS</code>) and watched them pass the baton.</li>
+<li><strong>Colab is your playground:</strong> You ran real speech and translation models in your browser in under 30 minutes with zero local setup.</li>
+</ul>
+<p>You don’t need a PhD, and you don’t need to be a senior developer. All you need is curiosity and 30 minutes to try things out, break them, and see what happens.</p>
+<p>In <strong>Article 1</strong>, we start at the very beginning: <strong>Training data and tokens</strong>—why an AI really is &quot;what it reads.&quot;</p>
+<p>See you in the next one.</p>
+  </article>
+</body>
+</html>
