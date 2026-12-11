@@ -78,6 +78,7 @@ This series is a living project and will be updated as we go along. Agents shoul
   * Must be completable in **under 30 minutes** with zero local setup.
   * Put any required `!pip install -q ...` in the very first cell.
   * **Show Only Useful Code to the Reader:** Keep visible code cells short and focused strictly on the AI/ML concept being taught. Hide setup installs, chart-drawing boilerplate (`matplotlib` styling, layouts, helper utilities), and repetitive UI plumbing inside a collapsed Colab form cell (`#@title ...` with `"cellView": "form"` in cell metadata) so beginners only see what they actually need to understand or tweak.
+  * **Add Simple `#` Comments Against Every Visible Line:** Put a short, plain-English `#` comment next to each meaningful line of visible code explaining what that line is doing (no jargon), so beginners can read every cell line by line.
   * Add a short, plain-English Markdown cell above every code cell explaining *what* we are about to run and *why*.
   * Include a "Try It Yourself!" cell at the end where the reader can change 1–2 variables (like their own sentence or prompt) and re-run.
   * For Agents and RAG, prefer plain Python first before introducing heavy frameworks.

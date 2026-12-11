@@ -115,29 +115,29 @@ Here is that exact math in plain NumPy—no black-box libraries hiding what happ
 ```python
 import numpy as np
 
-def normalize(v):
-    return v / np.linalg.norm(v)
+def normalize(v):  # Shrink or stretch a vector so its length is exactly 1.0
+    return v / np.linalg.norm(v)  # Divide by its length
 
-# 1. Start with random 4D coordinates for our 3 sentences
-np.random.seed(2)
-q = normalize(np.random.randn(4))  # Query: "How much did Riya spend at the bank?"
-p = normalize(np.random.randn(4))  # Positive (d+): "Riya paid 500 rupees at the bank."
-n = normalize(np.random.randn(4))  # Hard Negative (d-): "Muddy river bank"
+np.random.seed(2)  # Fix random numbers so you see the exact same start
+q = normalize(np.random.randn(4))  # Random 4D pin for Query: "How much did Riya spend at the bank?"
+p = normalize(np.random.randn(4))  # Random 4D pin for Match (d+): "Riya paid 500 rupees at the bank."
+n = normalize(np.random.randn(4))  # Random 4D pin for Trap  (d-): "Muddy river bank"
 
-lr, tau = 0.03, 0.25               # Learning rate (step size) and temperature (sharpness)
+lr, tau = 0.03, 0.25  # lr = nudge size; tau = how harshly we punish close traps
 
-# 2. Run 35 tug-of-war training steps
-for step in range(35):
-    sim_pos, sim_neg = np.dot(q, p), np.dot(q, n)
-    exp_pos, exp_neg = np.exp(sim_pos / tau), np.exp(sim_neg / tau)
-    prob_trap = exp_neg / (exp_pos + exp_neg)
-    loss = -np.log(exp_pos / (exp_pos + exp_neg))
+for step in range(35):  # Run 35 tug-of-war updates
+    sim_pos = float(np.dot(q, p))  # Measure closeness between query and true match (-1 to +1)
+    sim_neg = float(np.dot(q, n))  # Measure closeness between query and river-bank trap (-1 to +1)
+    exp_pos = np.exp(sim_pos / tau)  # Turn match score into a positive weight
+    exp_neg = np.exp(sim_neg / tau)  # Turn trap score into a positive weight
+    prob_trap = exp_neg / (exp_pos + exp_neg)  # Probability (0 to 1) that the trap fooled us
+    loss = -np.log(exp_pos / (exp_pos + exp_neg))  # Compute InfoNCE penalty (lower is better)
 
-    tug = (lr * prob_trap) / tau
-    q_new = normalize(q + tug * (p - n))
-    p_new = normalize(p + tug * q)
-    n_new = normalize(n - tug * q)
-    q, p, n = q_new, p_new, n_new
+    tug = (lr * prob_trap) / tau  # Tug harder when confused; soften once separated
+    q_new = normalize(q + tug * (p - n))  # Move query toward match (+p) and away from trap (-n)
+    p_new = normalize(p + tug * q)  # Pull true match closer to query
+    n_new = normalize(n - tug * q)  # Push river-bank trap away from query
+    q, p, n = q_new, p_new, n_new  # Save the updated coordinates for the next step
 ```
 
 ### What Each Line Actually Does
