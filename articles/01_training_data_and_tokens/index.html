@@ -117,6 +117,8 @@
 <li><strong>Tokens aren&#x27;t words:</strong> Text gets chopped into common chunks before a model ever sees it—spaces, punctuation, and rare words all count.</li>
 <li><strong>Training mix hits your wallet:</strong> Non-English scripts like Hindi and Bengali often burn 3× to 4.5× more tokens for the exact same meaning.</li>
 </ul>
+<blockquote><p><strong>What&#x27;s Still Broken?</strong><br>
+Splitting text by spaces works on simple English sentences, but across the entire internet it causes our dictionary to explode into millions of entries—including every typo, plural, and suffix. Worse, the moment our model encounters a name or word it hasn&#x27;t memorized, it hits an unknown token and goes completely blind. Next time, we solve this with <strong>Byte-Pair Encoding (BPE)</strong>—breaking words into reusable Lego bricks so the model can represent <em>any</em> word with a fixed vocabulary.</p></blockquote>
 <hr>
 <p><em>Next up in Part 2: how AI actually decides where to chop words—like Lego bricks.</em></p>
 <p><strong><a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Read the full Build and Learn AI series →</a></strong></p>

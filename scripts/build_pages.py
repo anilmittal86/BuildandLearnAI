@@ -27,6 +27,16 @@ ARTICLES = [
         "md": "article_2.md",
         "part": "Part 2",
     },
+    {
+        "dir": "articles/03a_using_embeddings",
+        "md": "article_3a.md",
+        "part": "Part 3A",
+    },
+    {
+        "dir": "articles/03b_building_embeddings",
+        "md": "article_3b.md",
+        "part": "Part 3B",
+    },
 ]
 
 

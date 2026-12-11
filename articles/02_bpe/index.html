@@ -105,9 +105,11 @@
 <li><strong>There&#x27;s no magic dictionary inside:</strong> Common suffixes (<code>ing</code>, <code>er</code>) and frequent words (<code>the</code>, <code>chai</code>) emerge automatically from your training text—which also explains why non-English scripts pay a token tax.</li>
 <li><strong>Compression trades off against memory:</strong> More merges mean shorter prompts, at the cost of a bigger Lego box—so real LLMs stop around 32K–100K bricks.</li>
 </ul>
+<blockquote><p><strong>What&#x27;s Still Broken?</strong><br>
+Take a simple sentence like <em>&quot;Riya paid 500 rupees at the bank.&quot;</em>—BPE cleanly chops it into subword pieces and assigns each piece a fixed integer ID. Look closely at those numbers: mathematically, the ID for <code>bank</code> is just an arbitrary barcode with no closer relationship to <code>paid</code> or <code>rupees</code> than to <code>banana</code>. Next time, we replace these meaningless IDs with <strong>Embeddings</strong>—placing every token onto a city map where similar meanings actually live next door to each other.</p></blockquote>
 <hr>
 <blockquote><p><strong>Read the full series:</strong> <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI — Complete Reading List</a><br>
-<strong>Up next (Part 3): Embeddings —</strong> <em>Now that every Lego brick has a number ID, how does AI learn that &quot;chai&quot; and &quot;coffee&quot; live in the same neighborhood? Think of a city map.</em></p></blockquote>
+<strong>Up next (Part 3A): Using Embeddings —</strong> <em>Now that every Lego brick has a number ID, how does AI learn that &quot;chai&quot; and &quot;coffee&quot; live in the same neighborhood? Think of a city map.</em></p></blockquote>
   </article>
 </body>
 </html>

@@ -114,7 +114,10 @@ Once the notebook opens, press **Shift + Enter** (or click the Play ▶ button) 
 * **There's no magic dictionary inside:** Common suffixes (`ing`, `er`) and frequent words (`the`, `chai`) emerge automatically from your training text—which also explains why non-English scripts pay a token tax.
 * **Compression trades off against memory:** More merges mean shorter prompts, at the cost of a bigger Lego box—so real LLMs stop around 32K–100K bricks.
 
+> **What's Still Broken?**
+> Take a simple sentence like *"Riya paid 500 rupees at the bank."*—BPE cleanly chops it into subword pieces and assigns each piece a fixed integer ID. Look closely at those numbers: mathematically, the ID for `bank` is just an arbitrary barcode with no closer relationship to `paid` or `rupees` than to `banana`. Next time, we replace these meaningless IDs with **Embeddings**—placing every token onto a city map where similar meanings actually live next door to each other.
+
 ---
 
 > **Read the full series:** [Build and Learn AI — Complete Reading List](https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4)
-> **Up next (Part 3): Embeddings —** *Now that every Lego brick has a number ID, how does AI learn that "chai" and "coffee" live in the same neighborhood? Think of a city map.*
+> **Up next (Part 3A): Using Embeddings —** *Now that every Lego brick has a number ID, how does AI learn that "chai" and "coffee" live in the same neighborhood? Think of a city map.*

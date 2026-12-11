@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Embedding Models Are Built (From Random Pins to a City Map) — Build and Learn AI</title>
+  <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="How Embedding Models Are Built (From Random Pins to a City Map)">
+  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/01_embedding_training_live.gif">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 0 20px;
+      color: #0F172A;
+      background: #FFFFFF;
+      line-height: 1.7;
+      font-size: 18px;
+    }
+    .kicker {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: #0284C7;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 2.1em; line-height: 1.2; margin-top: 0; }
+    h2 { font-size: 1.45em; margin-top: 2em; }
+    figure { margin: 28px 0; text-align: center; }
+    figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #E2E8F0; }
+    figcaption { font-size: 14px; color: #64748B; margin-top: 8px; }
+    blockquote { border-left: 3px solid #0EA5E9; margin: 24px 0; padding: 8px 18px; color: #334155; background: #F8FAFC; }
+    code { background: #F1F5F9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    hr { border: 0; border-top: 1px solid #E2E8F0; margin: 32px 0; }
+    a { color: #0284C7; }
+  </style>
+</head>
+<body>
+  <article>
+<p class="kicker"><strong>BUILD AND LEARN AI · PART 3B</strong></p>
+<h1>How Embedding Models Are Built (From Random Pins to a City Map)</h1>
+<p><em>Part 3B of Build and Learn AI — a companion to <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/">Part 3A (Embeddings)</a>, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
+<p>In <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/">Part 3A</a>, we saw a city map of words in action. We asked about Riya&#x27;s spending, and the map picked <em>&quot;Riya paid 500 rupees at the bank.&quot;</em> right above a tricky sentence about a river bank.</p>
+<p>That brings up the big question: <strong>who actually drew that map?</strong></p>
+<p>Nobody pins millions of words on a wall by hand. Instead, the model draws the map itself by playing a simple <strong>tug-of-war</strong>.</p>
+<hr>
+<h2>The Tug-of-War: Pull Matches, Push Mismatches</h2>
+<p>When training starts, the model knows nothing. Every word gets dropped onto a <strong>random spot</strong> on the map.</p>
+<p>Then we show the model real examples and run two simple rules over and over:</p>
+<ul>
+<li><strong>Pull together:</strong> Words that belong together (<code>paid</code>, <code>rupees</code>, and <code>money</code>) get pulled closer.</li>
+<li><strong>Push apart:</strong> Unrelated words (<code>paid</code> and <code>banana</code>) get nudged farther away.</li>
+</ul>
+<p>Watch 8 words go from random chaos to clean neighborhoods in 35 steps:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/01_embedding_training_live.gif" alt="How Embedding Models Learn: The Tug-of-War"><figcaption>All 8 words start in random spots (Step 0). In 35 quick steps, matching words pull together while unrelated ones drift apart—leaving <code>bank</code> right between <code>money</code> and <code>river</code>.</figcaption></figure>
+<p>Nobody wrote a rule saying <em>&quot;put rupees next to money.&quot;</em> That neighborhood formed purely from the pull-and-push game.</p>
+<hr>
+<h2>What Training Data Actually Looks Like</h2>
+<p>To train a model on full sentences instead of single words, we don&#x27;t feed it grammar rules. We feed it examples in three simple shapes:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/02_training_data_formats.png" alt="What Training Data Actually Looks Like (3 Formats)"><figcaption>The three data shapes used to train embedding models—simple pairs for scale, lookalike traps for sharp accuracy, and scored pairs for subtle shades of meaning.</figcaption></figure>
+<p>Look closely at <strong>Format 2 (Triplets with Hard Negatives)</strong>. That&#x27;s where real quality comes from.</p>
+<p>Pushing <em>&quot;Hot masala chai&quot;</em> away from Riya&#x27;s bank question is easy—even a beginner model knows those don&#x27;t match.</p>
+<p>The real secret is feeding the model a <strong>lookalike trap</strong> (called a <strong>hard negative</strong>): a sentence like <code>&quot;Muddy river bank&quot;</code> that uses the exact same word <code>bank</code>, and teaching the model to push <em>that</em> trap away.</p>
+<hr>
+<h2>Inside the Training Loop</h2>
+<p>Teams rarely start from zero. They take a base language model that already reads basic English, blend all word pins in a sentence into <strong>one sentence pin</strong>, and run a quick loop:</p>
+<ol>
+<li><strong>Pick a small batch:</strong> Grab, say, 32 matching <code>(question, true answer)</code> pairs at once.</li>
+<li><strong>Use the rest as free traps:</strong> Each question pulls its true answer closer while pushing away the other 31 answers in that batch—plus any lookalike traps you added.</li>
+<li><strong>Score the mistake and nudge:</strong> Whenever a wrong sentence scores too high, a score (called <strong>contrastive loss</strong>) nudges the pins so the true match moves toward <code>+1.0</code> and the trap drops below <code>0</code>.</li>
+</ol>
+<p>Watch that happen in a real PyTorch run on Riya&#x27;s question:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/03_contrastive_training_curve.png" alt="Inside Real Contrastive Training (PyTorch Simulation)"><figcaption>Left: Training mistakes drop fast over 55 steps. Right: The query starts confused, then pulls <em>&quot;Riya paid 500 rupees...&quot;</em> up to <code>0.51</code> while pushing <em>&quot;Muddy river bank&quot;</em> down to <code>-0.63</code>.</figcaption></figure>
+<p>In seconds, the model stops guessing randomly and puts a huge gap between the real payment sentence and the river-bank trap.</p>
+<hr>
+<h2>Build &amp; Learn (≤15 Minutes): Train Embeddings in Colab</h2>
+<p>Time to watch both the tug-of-war animation and the PyTorch loop run yourself. Everything works in <strong>Google Colab</strong> in under a minute with no GPU or downloads needed.</p>
+<p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/03b_building_embeddings/03b_building_embeddings.ipynb">Open in Google Colab</a></strong></p>
+<p>Once the notebook opens, press <strong>Shift + Enter</strong> (or click Play ▶) from top to bottom:</p>
+<ul>
+<li><strong>Step 1 — Setup (collapsed):</strong> Hides all chart-drawing code so you only see the clean training steps.</li>
+<li><strong>Step 2 — Watch Random Pins Organize (GIF):</strong> Runs 35 pull-and-push steps on 8 words and plays the live animation right below the cell.</li>
+<li><strong>Step 3 — See the 3 Data Formats:</strong> Shows the pair, lookalike trap, and scored-pair examples for <em>&quot;Riya paid 500 rupees at the bank.&quot;</em></li>
+<li><strong>Step 4 — Run Real PyTorch Training:</strong> Runs 55 quick training steps and plots how the right answer separates from the river-bank trap.</li>
+<li><strong>Step 5 — Try It Yourself!:</strong> Swap in your own words, pulls, and pushes to watch a custom map organize itself.</li>
+</ul>
+<hr>
+<h2>The Simple Takeaway</h2>
+<ul>
+<li><strong>Embeddings learn by tug-of-war:</strong> Words start random; millions of small steps pull matches closer and push mismatches apart.</li>
+<li><strong>Lookalike traps make models sharp:</strong> Training on tricky sentences that share keywords (like <code>&quot;muddy river bank&quot;</code>) teaches context instead of simple keyword matching.</li>
+<li><strong>Batches give free negatives:</strong> Every other answer in a training batch acts as an instant mismatch to push away.</li>
+</ul>
+<blockquote><p><strong>What&#x27;s Still Broken?</strong><br>
+Even after training a custom map, a sentence is still just a loose bag of pins with no word order. Drop the exact same pins onto the wall for <em>&quot;Riya paid 500 rupees at the bank.&quot;</em> and <em>&quot;The bank paid Riya 500 rupees.&quot;</em>, and the list of pins looks identical—even though who lost the money completely flipped! Next time, we fix that with <strong>Positional Encodings</strong>—clipping numbered seat tags onto every word so the model always knows <em>who paid whom</em>.</p></blockquote>
+<hr>
+<blockquote><p><strong>Read the full series:</strong> <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI — Complete Reading List</a><br>
+<strong>Up next (Part 4): Positional Encodings —</strong> <em>Numbered seat tags so &quot;Riya paid the bank&quot; never gets mixed up with &quot;The bank paid Riya.&quot;</em></p></blockquote>
+  </article>
+</body>
+</html>

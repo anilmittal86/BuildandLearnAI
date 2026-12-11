@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Embeddings — Build and Learn AI</title>
+  <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Embeddings">
+  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/assets/01_barcodes_vs_map.png">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 0 20px;
+      color: #0F172A;
+      background: #FFFFFF;
+      line-height: 1.7;
+      font-size: 18px;
+    }
+    .kicker {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: #0284C7;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 2.1em; line-height: 1.2; margin-top: 0; }
+    h2 { font-size: 1.45em; margin-top: 2em; }
+    figure { margin: 28px 0; text-align: center; }
+    figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #E2E8F0; }
+    figcaption { font-size: 14px; color: #64748B; margin-top: 8px; }
+    blockquote { border-left: 3px solid #0EA5E9; margin: 24px 0; padding: 8px 18px; color: #334155; background: #F8FAFC; }
+    code { background: #F1F5F9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    hr { border: 0; border-top: 1px solid #E2E8F0; margin: 32px 0; }
+    a { color: #0284C7; }
+  </style>
+</head>
+<body>
+  <article>
+<p class="kicker"><strong>BUILD AND LEARN AI · PART 3A</strong></p>
+<h1>Embeddings</h1>
+<p><em>Part 3A of Build and Learn AI — you can read this on its own, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
+<p>In Part 2, we saw how AI chops a sentence into small pieces and gives each piece a number.</p>
+<p>Try it on a simple line: <em>&quot;Riya paid 500 rupees at the bank.&quot;</em> AI splits it into pieces like <code>R</code> + <code>iya</code>, <code>paid</code>, <code>500</code>, <code>ru</code> + <code>pees</code>, <code>at</code>, <code>the</code>, and <code>bank</code>—each with its own ID number.</p>
+<p>That works great for reading text, yet it leaves us with a funny problem.</p>
+<p>Look at GPT-4&#x27;s real ID numbers for a few everyday words: <code>money</code> is <code>#3300</code>, <code>bank</code> is <code>#6201</code>, <code>paid</code> is <code>#7318</code>, <code>coffee</code> is <code>#11033</code>, <code>banana</code> is <code>#44196</code>, and <code>chai</code> is <code>#45181</code>.</p>
+<p>On that number line, <code>chai</code> sits right next to <code>banana</code>, nowhere near <code>coffee</code>. Those numbers are just store barcodes—they tell AI nothing about what a word actually means.</p>
+<hr>
+<h2>The Wall Map: Pinning Meanings Next Door</h2>
+<p>Imagine putting words on a giant <strong>city map pinned to your wall</strong> instead of a numbered list.</p>
+<p>You walk up to the wall and group words by what they mean:</p>
+<ul>
+<li>You pin <code>paid</code>, <code>rupees</code>, <code>money</code>, and <code>wallet</code> in the <strong>Money</strong> neighborhood.</li>
+<li>Across town, you pin <code>river</code>, <code>stream</code>, and <code>water</code> in the <strong>Nature</strong> neighborhood.</li>
+<li>Down south, you pin <code>chai</code>, <code>coffee</code>, and <code>banana</code> in the <strong>Food &amp; Drink</strong> neighborhood.</li>
+</ul>
+<p>Once every word sits on the map, checking similarity is easy. You don&#x27;t open a dictionary—you just look at <strong>which pins live next door</strong>.</p>
+<hr>
+<h2>How We Use Embeddings in Practice</h2>
+<p>In AI, that wall map is called an <strong>embedding</strong>.</p>
+<p>Wait—how does a number like <code>#45181</code> (<code>chai</code>) actually turn into a pin on the map?</p>
+<p>Think of a giant spreadsheet with one row for every token ID. AI doesn&#x27;t do math on <code>45181</code>. It simply jumps straight to <strong>row #45181</strong> and grabs the list of coordinates saved on that row.</p>
+<p>In our small model today (<code>all-MiniLM-L6-v2</code>), every row holds <strong>384 numbers</strong> (a 384-size vector):</p>
+<p><code>chai</code> (<code>#45181</code>) → <code>[-0.124, 0.058, -0.035, -0.004, ... 384 numbers total]</code></p>
+<p>Bigger models use even longer rows, like 1,536 or 3,072 numbers. Just like GPS uses 2 numbers to find a cafe, those 384 numbers pinpoint meaning—one hints <em>&quot;is this food?&quot;</em>, another hints <em>&quot;is this a drink?&quot;</em>, and so on.</p>
+<p>Look at the difference side by side:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/assets/01_barcodes_vs_map.png" alt="Why BPE Numbers Aren&#x27;t Enough: Barcodes vs. Neighborhoods"><figcaption>Left: Token IDs are random barcodes where <code>chai</code> (<code>#45181</code>) sits next to <code>banana</code> (<code>#44196</code>). Right: Putting real AI word coordinates on a flat map groups <code>chai</code> near <code>coffee</code> and <code>paid</code> near <code>money</code>.</figcaption></figure>
+<p>Now let&#x27;s zoom in on one tricky word from our sentence: <strong><code>bank</code></strong>.</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/assets/02_city_map_embeddings.png" alt="The Wall Map: Words With Similar Meanings Live Nearby"><figcaption>Because a simple map gives <code>bank</code> only one pin, it gets pulled halfway between <code>money</code> and <code>river</code>.</figcaption></figure>
+<p>Before reading the rest of the sentence, <code>bank</code> could mean a place where Riya deposits rupees, <em>or</em> the edge of a river. So on a single static map, <code>bank</code> hovers right between both neighborhoods.</p>
+<p>When an app searches documents, it simply checks how close two pins sit—from <code>0.0</code> (totally different) to <code>1.0</code> (exact match):</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/assets/03_similarity_heatmap.png" alt="Who Lives Next Door? Word Similarity Scores"><figcaption><code>bank</code> scores <code>0.47</code> with <code>money</code> and <code>0.50</code> with <code>river</code>—almost a tie—while dropping to <code>0.28</code> with <code>banana</code>.</figcaption></figure>
+<p>Look at row 4 (<code>bank</code>). It feels equally close to <code>money</code> (<code>0.47</code>) and <code>river</code> (<code>0.50</code>), while <code>paid</code> and <code>money</code> light up side by side (<code>0.48</code>).</p>
+<hr>
+<h2>Popular Embedding Models (And How to Pick One)</h2>
+<p>Not every map holds the same level of detail. Some are small and fast; others cover huge documents across dozens of languages.</p>
+<p>In real projects, teams pick from two buckets:</p>
+<ul>
+<li><strong>Cloud APIs (Ready out of the box):</strong> <strong>OpenAI</strong> (<code>text-embedding-3-small</code> and <code>3-large</code>) is the common low-cost default for English search. <strong>Google Gemini Embedding</strong> puts text, images, and audio onto one map, while <strong>Voyage AI</strong> and <strong>Cohere Embed</strong> focus on code, legal files, and long PDFs.</li>
+<li><strong>Open Models (Free to run yourself):</strong> <strong>MiniLM</strong> (<code>all-MiniLM-L6-v2</code>, which we use today) is tiny and runs fast even without a GPU. For Hindi, Bengali, or other Indian languages, teams often pick <strong>BGE-M3</strong>, <strong>Multilingual E5</strong>, <strong>Nomic Embed</strong>, or <strong>Qwen-Embedding</strong>.</li>
+</ul>
+<p>So how do we test if an embedding model is actually good? We check four simple things:</p>
+<ol>
+<li><strong>The Public Report Card (MTEB):</strong> Think of <strong>MTEB</strong> as a standard driving test. It ranks models on search, grouping topics, and matching similar words so you can spot weak ones fast.</li>
+<li><strong>Real Questions From Your Users:</strong> Public scores don&#x27;t know <em>your</em> data. Test 20–50 real user questions and check if the right answer lands in the top 3 results—even when a wrong line shares a keyword like <code>bank</code>.</li>
+<li><strong>Simple Gut Checks:</strong> Does <code>paid</code> score higher with <code>rupees</code> than with <code>banana</code>? Does <code>chai</code> land close to <code>tea</code>?</li>
+<li><strong>Size vs. Speed:</strong> More numbers per pin mean bigger storage bills. Moving from 384 numbers (<code>MiniLM</code>) to 3,072 numbers (<code>OpenAI 3-large</code>) takes <strong>8× more memory</strong> for every line you save.</li>
+</ol>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/assets/04_evaluating_embeddings.png" alt="Evaluating Embeddings: Retrieval Sanity Check and Model Sizes"><figcaption>Left: When we ask &quot;How much money did Riya spend at the bank?&quot;, <code>MiniLM</code> puts the right line #1 (<code>0.76</code>) and pushes the <code>&quot;river bank&quot;</code> trap down (<code>0.19</code>). Right: Comparing pin sizes across popular models.</figcaption></figure>
+<hr>
+<h2>Build &amp; Learn (≤15 Minutes): Use Embeddings in Colab</h2>
+<p>Time to pin your own words onto this map. Everything runs in <strong>Google Colab</strong> in under two minutes with no GPU or API keys needed.</p>
+<p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/03a_using_embeddings/03a_using_embeddings.ipynb">Open in Google Colab</a></strong></p>
+<p>Once the notebook opens, press <strong>Shift + Enter</strong> (or click Play ▶) from top to bottom:</p>
+<ul>
+<li><strong>Step 1 — Setup (collapsed):</strong> Installs the tools and hides all chart-drawing code so you only read the short AI steps.</li>
+<li><strong>Step 2 — Barcodes vs. Map:</strong> Shows the token numbers for <em>&quot;Riya paid 500 rupees at the bank.&quot;</em>, prints <code>chai</code>&#x27;s 384-number embedding (<code>#45181</code>), and plots the city map next to the barcodes.</li>
+<li><strong>Step 3 — Zoom Into the Map:</strong> Draws the three neighborhoods and shows <code>bank</code> hovering between <code>money</code> and <code>river</code>.</li>
+<li><strong>Step 4 — Check Similarity Scores:</strong> Prints the <code>0.0</code>–<code>1.0</code> grid so you can see which words live closest together.</li>
+<li><strong>Step 5 — Test Search Quality:</strong> Checks if <code>MiniLM</code> ranks <em>&quot;Riya paid 500 rupees at the bank.&quot;</em> above a tricky <code>&quot;river bank&quot;</code> sentence, and compares model sizes.</li>
+<li><strong>Step 6 — Try It Yourself!:</strong> Swap in 6–10 words of your own (cricket terms, Indian food, or a two-meaning word like <code>bat</code>) and watch the notebook map them for you.</li>
+</ul>
+<hr>
+<h2>The Simple Takeaway</h2>
+<ul>
+<li><strong>Token numbers don&#x27;t show meaning:</strong> BPE IDs are just random barcodes (<code>#45181</code> vs. <code>#44196</code>).</li>
+<li><strong>Embeddings turn words into map pins:</strong> Words with similar meanings (<code>paid</code>, <code>rupees</code>, <code>money</code>) land in the same neighborhood, making search as simple as checking distance.</li>
+<li><strong>Pick a model that fits your data:</strong> Always test real user questions and weigh vector size (<code>384</code> vs. <code>3,072</code>) against speed and storage cost.</li>
+</ul>
+<blockquote><p><strong>What&#x27;s Still Broken?</strong><br>
+We just used a ready-made map (<code>MiniLM</code>) to group words and beat a <code>&quot;river bank&quot;</code> keyword trap. Right now, though, that map feels like a magic trick: <em>how did the model figure out to put <code>paid</code> next to <code>rupees</code> and push <code>banana</code> away without anyone pinning words by hand?</em> In <strong>Part 3B</strong>, we open the workshop and watch how embedding models learn their map from scratch through a simple tug-of-war.</p></blockquote>
+<hr>
+<blockquote><p><strong>Read the full series:</strong> <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI — Complete Reading List</a><br>
+<strong>Up next (Part 3B): How Embedding Models Are Built —</strong> <em>Watching random pins organize into a city map through a simple tug-of-war.</em></p></blockquote>
+  </article>
+</body>
+</html>
