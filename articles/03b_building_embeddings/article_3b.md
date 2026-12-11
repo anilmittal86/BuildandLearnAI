@@ -163,7 +163,7 @@ def sentence_vec(token_ids, table):  # Look up token rows and average them into 
 
 lr, tau = 0.1, 0.2  # lr = nudge size; tau = how harshly we punish close traps
 
-for step in range(30):  # Run 30 tug-of-war updates on token table E
+for step in range(35):  # Run 35 tug-of-war updates on token table E
     q, p, n = sentence_vec(q_ids, E), sentence_vec(p_ids, E), sentence_vec(n_ids, E)  # Build sentence pins from E
     sim_pos, sim_neg = float(np.dot(q, p)), float(np.dot(q, n))  # Score closeness to match vs. trap
     exp_pos, exp_neg = np.exp(sim_pos / tau), np.exp(sim_neg / tau)  # Turn raw scores into positive weights
@@ -187,12 +187,25 @@ for step in range(30):  # Run 30 tug-of-war updates on token table E
 * **`tug = (lr * prob_trap) / tau`:** Sets the pull strength. When the model is confused, it tugs hard; once the sentences separate, `prob_trap` drops near `0` and the tug fades automatically.
 * **`E[q_ids] += ...`, `E[p_ids] += ...`, `E[n_ids] -= ...`:** The actual learning step. Instead of updating `q`, `p`, or `n` permanently, it divides the tug by the word count (`len(...)`) and updates the token rows right inside table `E`.
 
-Watch that exact 30-step loop update `E` on Riya's question:
+Watch that exact 35-loop run update `E` on Riya's question:
 
 ![Inside the Contrastive Training Loop (Updating Token Table E)](assets/03_contrastive_training_curve.png)
-*Caption: Left: Contrastive loss drops from `1.33` to `0.02` over 30 steps. Right: The river-bank trap starts ahead (`+0.28` vs. `+0.07`), then updates to token table `E` flip them cleanly—pulling the true payment up to `+0.49` and pushing the trap down to `-0.34`.*
+*Caption: Left: Contrastive loss drops from `1.33` to `0.01` over 35 loops. Right: The river-bank trap starts ahead (`+0.28` vs. `+0.07`), then updates to token table `E` flip them cleanly—pulling the true payment up to `+0.51` and pushing the trap down to `-0.36`.*
 
-In seconds, the model stops getting fooled and carves out a clear gap between the real payment sentence and the river-bank trap.
+### Inside Matrix `E`: Every Cell Before vs. After 35 Loops
+
+Now look straight inside the `7 × 4` matrix `E` from **Step 0** to **Step 35**—just like comparing two tabs in Excel:
+
+![Inside Matrix E: Every Cell Before vs. After 35 Loops (Excel View)](assets/04_matrix_e_updates.png)
+*Caption: Every cell of matrix `E` before training (`Step 0`), after 35 loops (`Step 35`), and the net change (`Δ = E35 − E0`).*
+
+Look at three clear patterns in that table:
+
+* **`paid` & `rupees` moved in lockstep (`+0.19, -0.19, +0.10, -0.24`):** Because both live only inside the true match `p`, gradient descent gave them the exact same pull (`+q/4`).
+* **`muddy` & `river` shifted the opposite way (`-0.25, +0.25, -0.13, +0.31`):** Because both appear only inside the trap `n`, gradient descent pushed them away from `q` (`-q/3`).
+* **`bank` barely budged (`0.12` total move):** Since `bank` shows up in both `p` and `n`, its pull (`+q/4`) and push (`-q/3`) nearly cancelled out—leaving `bank` anchored right between both worlds.
+
+Want to inspect every loop yourself? **[Download the 35-loop Excel workbook (`matrix_e_35_loops.xlsx`)](https://github.com/anilmittal86/BuildandLearnAI/raw/main/articles/03b_building_embeddings/matrix_e_35_loops.xlsx)**—it includes live Excel formulas on Tab 1 and all 35 iterations (`252` rows) on Tab 2.
 
 ---
 
@@ -236,8 +249,9 @@ Once the notebook opens, press **Shift + Enter** (or click Play ▶) from top to
 * **Step 1 — Setup (collapsed):** Hides all chart-drawing code so you only see the clean training steps.
 * **Step 2 — Watch Random Pins Organize (GIF):** Runs 35 pull-and-push steps on 8 words and plays the live animation right below the cell.
 * **Step 3 — See the 3 Flashcard Formats:** Draws the pair, lookalike trap, and scored-pair cards for *"Riya paid 500 rupees at the bank."*
-* **Step 4 — Run the 25-Line NumPy Loop:** Executes the exact `E`-table loop above (`seed=12`, `30` steps) and plots how the true match flips ahead of the river-bank trap.
-* **Step 5 — Try It Yourself!:** Swap in your own words, pulls, and pushes to watch a custom map organize itself.
+* **Step 4 — Run the 25-Line NumPy Loop:** Executes the exact `E`-table loop above (`seed=12`, `35` loops) and plots how the true match flips ahead of the river-bank trap.
+* **Step 5 — Watch Matrix `E` Update (Excel View & Live GIF):** Displays every cell of `E` before vs. after `35` loops, plays a live animated spreadsheet GIF, and saves `matrix_e_35_loops.xlsx` for Excel.
+* **Step 6 — Try It Yourself!:** Swap in your own words, pulls, and pushes to watch a custom map organize itself.
 
 ---
 

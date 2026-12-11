@@ -137,7 +137,7 @@ def sentence_vec(token_ids, table):  # Look up token rows and average them into 
 
 lr, tau = 0.1, 0.2  # lr = nudge size; tau = how harshly we punish close traps
 
-for step in range(30):  # Run 30 tug-of-war updates on token table E
+for step in range(35):  # Run 35 tug-of-war updates on token table E
     q, p, n = sentence_vec(q_ids, E), sentence_vec(p_ids, E), sentence_vec(n_ids, E)  # Build sentence pins from E
     sim_pos, sim_neg = float(np.dot(q, p)), float(np.dot(q, n))  # Score closeness to match vs. trap
     exp_pos, exp_neg = np.exp(sim_pos / tau), np.exp(sim_neg / tau)  # Turn raw scores into positive weights
@@ -159,9 +159,18 @@ for step in range(30):  # Run 30 tug-of-war updates on token table E
 <li><strong><code>tug = (lr * prob_trap) / tau</code>:</strong> Sets the pull strength. When the model is confused, it tugs hard; once the sentences separate, <code>prob_trap</code> drops near <code>0</code> and the tug fades automatically.</li>
 <li><strong><code>E[q_ids] += ...</code>, <code>E[p_ids] += ...</code>, <code>E[n_ids] -= ...</code>:</strong> The actual learning step. Instead of updating <code>q</code>, <code>p</code>, or <code>n</code> permanently, it divides the tug by the word count (<code>len(...)</code>) and updates the token rows right inside table <code>E</code>.</li>
 </ul>
-<p>Watch that exact 30-step loop update <code>E</code> on Riya&#x27;s question:</p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/03_contrastive_training_curve.png" alt="Inside the Contrastive Training Loop (Updating Token Table E)"><figcaption>Left: Contrastive loss drops from <code>1.33</code> to <code>0.02</code> over 30 steps. Right: The river-bank trap starts ahead (<code>+0.28</code> vs. <code>+0.07</code>), then updates to token table <code>E</code> flip them cleanly—pulling the true payment up to <code>+0.49</code> and pushing the trap down to <code>-0.34</code>.</figcaption></figure>
-<p>In seconds, the model stops getting fooled and carves out a clear gap between the real payment sentence and the river-bank trap.</p>
+<p>Watch that exact 35-loop run update <code>E</code> on Riya&#x27;s question:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/03_contrastive_training_curve.png" alt="Inside the Contrastive Training Loop (Updating Token Table E)"><figcaption>Left: Contrastive loss drops from <code>1.33</code> to <code>0.01</code> over 35 loops. Right: The river-bank trap starts ahead (<code>+0.28</code> vs. <code>+0.07</code>), then updates to token table <code>E</code> flip them cleanly—pulling the true payment up to <code>+0.51</code> and pushing the trap down to <code>-0.36</code>.</figcaption></figure>
+<h3>Inside Matrix <code>E</code>: Every Cell Before vs. After 35 Loops</h3>
+<p>Now look straight inside the <code>7 × 4</code> matrix <code>E</code> from <strong>Step 0</strong> to <strong>Step 35</strong>—just like comparing two tabs in Excel:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/04_matrix_e_updates.png" alt="Inside Matrix E: Every Cell Before vs. After 35 Loops (Excel View)"><figcaption>Every cell of matrix <code>E</code> before training (<code>Step 0</code>), after 35 loops (<code>Step 35</code>), and the net change (<code>Δ = E35 − E0</code>).</figcaption></figure>
+<p>Look at three clear patterns in that table:</p>
+<ul>
+<li><strong><code>paid</code> &amp; <code>rupees</code> moved in lockstep (<code>+0.19, -0.19, +0.10, -0.24</code>):</strong> Because both live only inside the true match <code>p</code>, gradient descent gave them the exact same pull (<code>+q/4</code>).</li>
+<li><strong><code>muddy</code> &amp; <code>river</code> shifted the opposite way (<code>-0.25, +0.25, -0.13, +0.31</code>):</strong> Because both appear only inside the trap <code>n</code>, gradient descent pushed them away from <code>q</code> (<code>-q/3</code>).</li>
+<li><strong><code>bank</code> barely budged (<code>0.12</code> total move):</strong> Since <code>bank</code> shows up in both <code>p</code> and <code>n</code>, its pull (<code>+q/4</code>) and push (<code>-q/3</code>) nearly cancelled out—leaving <code>bank</code> anchored right between both worlds.</li>
+</ul>
+<p>Want to inspect every loop yourself? <strong><a href="https://github.com/anilmittal86/BuildandLearnAI/raw/main/articles/03b_building_embeddings/matrix_e_35_loops.xlsx">Download the 35-loop Excel workbook (<code>matrix_e_35_loops.xlsx</code>)</a></strong>—it includes live Excel formulas on Tab 1 and all 35 iterations (<code>252</code> rows) on Tab 2.</p>
 <hr>
 <h2>Step 3: What Does the Output Actually Look Like?</h2>
 <p>Once training finishes, we stop updating <code>E</code> (and any Transformer layers on top of it) and freeze the model.</p>
@@ -186,8 +195,9 @@ for step in range(30):  # Run 30 tug-of-war updates on token table E
 <li><strong>Step 1 — Setup (collapsed):</strong> Hides all chart-drawing code so you only see the clean training steps.</li>
 <li><strong>Step 2 — Watch Random Pins Organize (GIF):</strong> Runs 35 pull-and-push steps on 8 words and plays the live animation right below the cell.</li>
 <li><strong>Step 3 — See the 3 Flashcard Formats:</strong> Draws the pair, lookalike trap, and scored-pair cards for <em>&quot;Riya paid 500 rupees at the bank.&quot;</em></li>
-<li><strong>Step 4 — Run the 25-Line NumPy Loop:</strong> Executes the exact <code>E</code>-table loop above (<code>seed=12</code>, <code>30</code> steps) and plots how the true match flips ahead of the river-bank trap.</li>
-<li><strong>Step 5 — Try It Yourself!:</strong> Swap in your own words, pulls, and pushes to watch a custom map organize itself.</li>
+<li><strong>Step 4 — Run the 25-Line NumPy Loop:</strong> Executes the exact <code>E</code>-table loop above (<code>seed=12</code>, <code>35</code> loops) and plots how the true match flips ahead of the river-bank trap.</li>
+<li><strong>Step 5 — Watch Matrix <code>E</code> Update (Excel View &amp; Live GIF):</strong> Displays every cell of <code>E</code> before vs. after <code>35</code> loops, plays a live animated spreadsheet GIF, and saves <code>matrix_e_35_loops.xlsx</code> for Excel.</li>
+<li><strong>Step 6 — Try It Yourself!:</strong> Swap in your own words, pulls, and pushes to watch a custom map organize itself.</li>
 </ul>
 <hr>
 <h2>The Simple Takeaway</h2>
