@@ -108,6 +108,19 @@ def md_to_html(md_text: str, article_rel_dir: str):
             i += 1
             continue
 
+        # Fenced code block (```python ... ``` or ```text ... ```)
+        if stripped.startswith("```"):
+            lang = stripped[3:].strip()
+            code_lines = []
+            i += 1
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                code_lines.append(lines[i].rstrip("\r\n"))
+                i += 1
+            i += 1  # skip closing ```
+            cls_attr = f' class="language-{html.escape(lang, quote=True)}"' if lang else ""
+            out.append(f"<pre><code{cls_attr}>{html.escape(chr(10).join(code_lines))}</code></pre>")
+            continue
+
         # Horizontal rule
         if stripped == "---":
             out.append("<hr>")
@@ -225,6 +238,8 @@ def render_page(title: str, canonical_url: str, og_image: str, body_html: str) -
     figcaption {{ font-size: 14px; color: #64748B; margin-top: 8px; }}
     blockquote {{ border-left: 3px solid #0EA5E9; margin: 24px 0; padding: 8px 18px; color: #334155; background: #F8FAFC; }}
     code {{ background: #F1F5F9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }}
+    pre {{ background: #0F172A; color: #F8FAFC; padding: 16px 20px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.5; margin: 22px 0; }}
+    pre code {{ background: none; padding: 0; color: inherit; font-size: inherit; }}
     hr {{ border: 0; border-top: 1px solid #E2E8F0; margin: 32px 0; }}
     a {{ color: #0284C7; }}
   </style>
