@@ -10,6 +10,14 @@ Prompts to pick from:
 2. The first time you saw a 2D embedding plot cluster words by meaning without anyone labeling categories by hand.
 -->
 
+## What Is an Embedding?
+
+Embeddings give meaning to tokens.
+
+As humans, we intuitively know what the word **"money"** means—we connect it with cash, rupees, paying, and banks. Embeddings help a machine build that same intuitive sense of what **"money"** means.
+
+---
+
 In Part 2, we saw how AI chops a sentence into small pieces and gives each piece a number.
 
 Try it on a simple line: *"Riya paid 500 rupees at the bank."* AI splits it into pieces like `R` + `iya`, `paid`, `500`, `ru` + `pees`, `at`, `the`, and `bank`—each with its own ID number.
