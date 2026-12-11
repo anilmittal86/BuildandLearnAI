@@ -72,77 +72,101 @@
 <p>Teaching the model that Riya&#x27;s bank payment differs from <em>&quot;Hot masala chai&quot;</em> is too easy. Even an untrained model figures that out fast.</p>
 <p>To make a model sharp, we feed it a <strong>lookalike trap</strong> (called a <strong>hard negative</strong>, <code>d-</code>): a sentence like <em>&quot;Muddy river bank.&quot;</em> Because it shares the exact word <code>bank</code>, the model is forced to read the whole sentence and push that trap away.</p>
 <hr>
-<h2>Step 2: Building and Training the Model (The Math &amp; Code)</h2>
-<p>Think of an embedding model as a reading machine connected to a giant Address Book. Every token has a row of numbers holding its coordinates on the map.</p>
-<p>Under the hood, an ML engineer trains it in four clean steps:</p>
-<h3>1. Turn a Sentence Into One Vector (Lookup + Mean Pooling)</h3>
-<p>The model stores an embedding table <code>E</code> of shape <code>(Vocab_Size, Dimensions)</code>. Given a sentence of <code>T</code> tokens, it looks up each token&#x27;s row (often passing them through Transformer layers first) and averages them into one sentence vector:</p>
-<pre><code class="language-text">v_sentence = (1 / T) * (v_token_1 + v_token_2 + ... + v_token_T)</code></pre>
-<h3>2. Measure Distance on the Map (Cosine Similarity)</h3>
-<p>To check how close a query <code>q</code> is to a sentence <code>d</code>, we measure the angle between their vectors:</p>
-<pre><code class="language-text">sim(q, d) = (q · d) / (||q|| * ||d||)</code></pre>
-<p><strong>ML shortcut:</strong> If we scale every vector to length <code>1</code> (<strong>L2 normalization</strong>), the denominator becomes <code>1</code>. That turns cosine similarity into a fast dot product: <code>sim(q, d) = q · d</code>.</p>
-<h3>3. Score the Mistake (Contrastive / InfoNCE Loss)</h3>
-<p>In real training, we grab a batch of, say, 32 matching <code>(q, d+)</code> pairs at once. Each query pulls its own <code>d+</code> closer while using the other 31 answers (plus any hard negatives <code>d-</code>) as traps to push away.</p>
-<p>Shown here for 1 match (<code>d+</code>) and 1 trap (<code>d-</code>) to keep the math clear: we pass similarities through Softmax (divided by a sharpness knob called temperature <code>τ</code>, usually <code>0.05</code>–<code>0.25</code>) and take the negative log:</p>
-<pre><code class="language-text">L = -log( exp(sim(q, d+) / τ) / [ exp(sim(q, d+) / τ) + Σ exp(sim(q, d-) / τ) ] )</code></pre>
+<h2>Step 2: From Tokens to Sentences (How the Model Actually Works)</h2>
+<p>Here is the part that trips up almost everyone at first:</p>
+<p><em>&quot;Wait—if the model stores an address for every token (word), how do we train it on full sentences?&quot;</em></p>
+<p>A model can never store a lookup table of sentences. There are infinite possible sentences!</p>
+<p>Instead, it only stores a table <code>E</code> of tokens (words or word-pieces). Every time a sentence arrives, the model builds that sentence&#x27;s map pin on the fly from its tokens. Then it compares sentences and sends the correction right back into table <code>E</code>.</p>
+<p>Let&#x27;s walk through all four steps using a tiny example.</p>
+<h3>1. Turn Tokens Into One Sentence Vector (Lookup + Mean Pooling)</h3>
+<p>Suppose our model&#x27;s Address Book (table <code>E</code>) holds these 2-number coordinates for three tokens:</p>
+<pre><code class="language-text">Row 0 (&quot;riya&quot;):   [ 0.2,  0.8]
+Row 1 (&quot;paid&quot;):   [ 0.4, -0.2]
+Row 2 (&quot;rupees&quot;): [ 0.6,  0.0]</code></pre>
+<p>To get one pin for <em>&quot;Riya paid rupees&quot;</em>, the model looks up each token&#x27;s row and averages them column by column (<strong>Mean Pooling</strong>):</p>
+<pre><code class="language-text">v_sentence = (1 / T) * (v_token_1 + v_token_2 + ... + v_token_T)
+
+Column 1: (0.2 + 0.4 + 0.6) / 3 = 0.4
+Column 2: (0.8 - 0.2 + 0.0) / 3 = 0.2
+Sentence vector = [0.4, 0.2]</code></pre>
+<p><em>(ML note: In full Transformer embedding models like BGE or OpenAI&#x27;s, token vectors pass through Transformer layers before averaging. That lets <code>bank</code> absorb context from <code>rupees</code> vs. <code>river</code>. The final pooling step is still the same: blending token vectors into one sentence vector.)</em></p>
+<h3>2. Measure Distance on the Map (Dot Product / Cosine Similarity)</h3>
+<p>Now we run that exact lookup-and-average on all three sentences in our flashcard:</p>
 <ul>
-<li>If <code>d+</code> sits close to <code>q</code> and <code>d-</code> sits far away, the probability approaches <code>1.0</code> and loss drops near <code>0</code>.</li>
-<li>If the model falls for the trap <code>d-</code>, the probability drops and loss spikes.</li>
+<li><strong>Query <code>q</code>:</strong> <code>&quot;riya spending&quot;</code></li>
+<li><strong>True match <code>p</code> (<code>d+</code>):</strong> <code>&quot;riya paid rupees bank&quot;</code></li>
+<li><strong>Hard negative trap <code>n</code> (<code>d-</code>):</strong> <code>&quot;muddy river bank&quot;</code></li>
 </ul>
-<h3>4. Nudge the Coordinates (Gradient Descent = Tug-of-War)</h3>
-<p>Take the derivative of that loss with respect to <code>q</code>, <code>d+</code>, and <code>d-</code>, and the calculus boils down to something surprisingly simple. Let <code>P_trap</code> be how strongly the model wrongly picked the trap <code>d-</code>:</p>
-<pre><code class="language-text">q_new  = q  + (lr * P_trap / τ) * (d+ - d-)   # Pull q toward d+, push away from d-
-d+_new = d+ + (lr * P_trap / τ) * q           # Pull d+ toward q
-d-_new = d- - (lr * P_trap / τ) * q           # Push d- away from q</code></pre>
-<p>Look at that math: gradient descent literally <strong>adds the friend</strong> (<code>+ d+</code>) and <strong>subtracts the trap</strong> (<code>- d-</code>), scaled by how badly the model got fooled (<code>P_trap</code>).</p>
+<p>To check how close two sentence pins sit, we compute their dot product (or cosine similarity when vectors are scaled to length <code>1</code>):</p>
+<pre><code class="language-text">sim(q, p) = q · p        sim(q, n) = q · n</code></pre>
+<p>Higher score means closer together on the map.</p>
+<h3>3. Score the Mistake (Contrastive / InfoNCE Loss)</h3>
+<p>Next, we ask: <em>&quot;How fooled is the model by the river-bank trap?&quot;</em></p>
+<p>We pass both scores through Softmax (divided by a sharpness knob called temperature <code>τ</code>, usually <code>0.05</code>–<code>0.2</code>) to get the probability of picking the right answer. Then we take the negative log:</p>
+<pre><code class="language-text">L = -log( exp(sim(q, p) / τ) / [ exp(sim(q, p) / τ) + exp(sim(q, n) / τ) ] )</code></pre>
+<p><em>(In real training, we grab a batch of, say, 32 matching <code>(q, p)</code> pairs at once. The other 31 answers in the batch automatically become free extra traps in the denominator.)</em></p>
+<ul>
+<li>If <code>p</code> sits much closer to <code>q</code> than <code>n</code> does, the probability approaches <code>1.0</code> and loss drops near <code>0</code>.</li>
+<li>If the model falls for the trap <code>n</code>, the probability drops and loss spikes.</li>
+</ul>
+<h3>4. Send the Nudge Back to the Token Table (Gradient Descent)</h3>
+<p>Here is the real magic. We do not store or train permanent vectors for sentences <code>q</code>, <code>p</code>, or <code>n</code>.</p>
+<p>Instead, calculus pushes the tug-of-war update backward through the average into the individual token rows inside <code>E</code>.</p>
+<p>Let <code>P_trap</code> be the probability the model wrongly gives the trap <code>n</code>. Since each sentence vector was the average of <code>T</code> tokens, every token in that sentence gets <code>1 / T</code> of the nudge:</p>
+<pre><code class="language-text">tug = (lr * P_trap) / τ
+For each token in Query q:    E[token] += (tug / len(q)) * (p - n)  # Move toward p, away from n
+For each token in Positive p: E[token] += (tug / len(p)) * q        # Pull toward q
+For each token in Negative n: E[token] -= (tug / len(n)) * q        # Push away from q</code></pre>
+<p>Look closely at what happens to the word <code>bank</code>. It appears in both <code>p</code> (pulled toward Riya&#x27;s spending) and <code>n</code> (pushed away from Riya&#x27;s spending).</p>
+<p>Those two opposing tugs naturally leave <code>bank</code> sitting right between the money words and the river words—just like in the GIF above.</p>
 <hr>
-<h3>The Whole Training Loop in 20 Lines of Pure NumPy</h3>
-<p>Here is that exact math in plain NumPy—no black-box libraries hiding what happens:</p>
-<pre><code class="language-python">import numpy as np
+<h3>The Entire Pipeline in 25 Lines of Pure NumPy</h3>
+<p>Here is that exact token-to-sentence training loop written in plain NumPy—no black-box libraries hiding what happens:</p>
+<pre><code class="language-python">import numpy as np  # Load NumPy for vector math
 
-def normalize(v):  # Shrink or stretch a vector so its length is exactly 1.0
-    return v / np.linalg.norm(v)  # Divide by its length
+vocab = {&quot;riya&quot;: 0, &quot;spending&quot;: 1, &quot;paid&quot;: 2, &quot;rupees&quot;: 3, &quot;bank&quot;: 4, &quot;muddy&quot;: 5, &quot;river&quot;: 6}  # Give each token a row number
+np.random.seed(12)  # Fix random numbers so you see the exact same start
+E = np.random.randn(len(vocab), 4) * 0.5  # Address Book: 7 tokens, 4 random numbers each
 
-np.random.seed(2)  # Fix random numbers so you see the exact same start
-q = normalize(np.random.randn(4))  # Random 4D pin for Query: &quot;How much did Riya spend at the bank?&quot;
-p = normalize(np.random.randn(4))  # Random 4D pin for Match (d+): &quot;Riya paid 500 rupees at the bank.&quot;
-n = normalize(np.random.randn(4))  # Random 4D pin for Trap  (d-): &quot;Muddy river bank&quot;
+q_ids = [vocab[&quot;riya&quot;], vocab[&quot;spending&quot;]]  # Row IDs for Query
+p_ids = [vocab[&quot;riya&quot;], vocab[&quot;paid&quot;], vocab[&quot;rupees&quot;], vocab[&quot;bank&quot;]]  # Row IDs for Match (d+)
+n_ids = [vocab[&quot;muddy&quot;], vocab[&quot;river&quot;], vocab[&quot;bank&quot;]]  # Row IDs for Trap (d-)
 
-lr, tau = 0.03, 0.25  # lr = nudge size; tau = how harshly we punish close traps
+def sentence_vec(token_ids, table):  # Look up token rows and average them into 1 sentence vector
+    return table[token_ids].mean(axis=0)  # Mean pooling across rows
 
-for step in range(35):  # Run 35 tug-of-war updates
-    sim_pos = float(np.dot(q, p))  # Measure closeness between query and true match (-1 to +1)
-    sim_neg = float(np.dot(q, n))  # Measure closeness between query and river-bank trap (-1 to +1)
-    exp_pos = np.exp(sim_pos / tau)  # Turn match score into a positive weight
-    exp_neg = np.exp(sim_neg / tau)  # Turn trap score into a positive weight
-    prob_trap = exp_neg / (exp_pos + exp_neg)  # Probability (0 to 1) that the trap fooled us
+lr, tau = 0.1, 0.2  # lr = nudge size; tau = how harshly we punish close traps
+
+for step in range(30):  # Run 30 tug-of-war updates on token table E
+    q, p, n = sentence_vec(q_ids, E), sentence_vec(p_ids, E), sentence_vec(n_ids, E)  # Build sentence pins from E
+    sim_pos, sim_neg = float(np.dot(q, p)), float(np.dot(q, n))  # Score closeness to match vs. trap
+    exp_pos, exp_neg = np.exp(sim_pos / tau), np.exp(sim_neg / tau)  # Turn raw scores into positive weights
+    prob_trap = exp_neg / (exp_pos + exp_neg)  # How fooled (0 to 1) the model is by the trap
     loss = -np.log(exp_pos / (exp_pos + exp_neg))  # Compute InfoNCE penalty (lower is better)
-
     tug = (lr * prob_trap) / tau  # Tug harder when confused; soften once separated
-    q_new = normalize(q + tug * (p - n))  # Move query toward match (+p) and away from trap (-n)
-    p_new = normalize(p + tug * q)  # Pull true match closer to query
-    n_new = normalize(n - tug * q)  # Push river-bank trap away from query
-    q, p, n = q_new, p_new, n_new  # Save the updated coordinates for the next step</code></pre>
+    E[q_ids] += (tug / len(q_ids)) * (p - n)  # Send nudge back into &quot;riya&quot; and &quot;spending&quot;
+    E[p_ids] += (tug / len(p_ids)) * q  # Pull &quot;riya&quot;, &quot;paid&quot;, &quot;rupees&quot;, &quot;bank&quot; closer to query
+    E[n_ids] -= (tug / len(n_ids)) * q  # Push &quot;muddy&quot;, &quot;river&quot;, &quot;bank&quot; away from query</code></pre>
 <h3>What Each Line Actually Does</h3>
 <ul>
-<li><strong><code>def normalize(v)</code>:</strong> Scales any vector to length <code>1.0</code>. Every pin stays on the same map scale, and cosine similarity becomes a single dot product.</li>
-<li><strong><code>q, p, n = normalize(np.random.randn(4))</code>:</strong> Drops our three sentences onto random 4D coordinates—like tossing stickers onto a board blindfolded.</li>
-<li><strong><code>lr, tau = 0.03, 0.25</code>:</strong> Sets two knobs: <code>lr</code> controls how big each nudge is, and <code>tau</code> (temperature) controls how harshly we punish close traps.</li>
-<li><strong><code>sim_pos</code> &amp; <code>sim_neg</code>:</strong> Measures how close the query is to the true payment sentence and to the river-bank trap, from <code>-1.0</code> to <code>+1.0</code>.</li>
-<li><strong><code>exp_pos</code>, <code>exp_neg</code>, <code>prob_trap</code>:</strong> Converts those raw scores into probabilities via Softmax. <code>prob_trap</code> tells us how fooled the model currently is by <code>&quot;Muddy river bank&quot;</code>.</li>
-<li><strong><code>loss = -np.log(...)</code>:</strong> Computes the InfoNCE referee score—lower means fewer mistakes.</li>
-<li><strong><code>tug = (lr * prob_trap) / tau</code>:</strong> Sets the pull strength. When <code>prob_trap</code> is high, it tugs hard; once the model separates them, <code>prob_trap</code> drops near <code>0</code> and the tug softens automatically.</li>
-<li><strong><code>q_new</code>, <code>p_new</code>, <code>n_new</code>:</strong> Pulls <code>q</code> and <code>p</code> closer together while pushing <code>n</code> away, then re-normalizes back to length <code>1.0</code>.</li>
+<li><strong><code>vocab = {...}</code>:</strong> Gives every unique token a fixed row number (<code>0</code> through <code>6</code>).</li>
+<li><strong><code>E = np.random.randn(len(vocab), 4) * 0.5</code>:</strong> Creates the Address Book—a <code>7 × 4</code> grid of random starting numbers, one row per token.</li>
+<li><strong><code>q_ids</code>, <code>p_ids</code>, <code>n_ids</code>:</strong> Turns our three sentences into simple lists of row numbers so the model can look them up.</li>
+<li><strong><code>sentence_vec(token_ids, table)</code>:</strong> The bridge from tokens to sentences. <code>table[token_ids]</code> grabs the rows for every word in the sentence, and <code>.mean(axis=0)</code> averages them into one 4-number sentence pin.</li>
+<li><strong><code>lr, tau = 0.1, 0.2</code>:</strong> Sets two knobs: <code>lr</code> controls how big each nudge is, and <code>tau</code> (temperature) controls how harshly we punish close traps.</li>
+<li><strong><code>sim_pos</code> &amp; <code>sim_neg</code>:</strong> Measures how close the query is to the true payment sentence (<code>sim_pos</code>) versus the river-bank trap (<code>sim_neg</code>).</li>
+<li><strong><code>prob_trap</code>:</strong> Turns those raw scores into a probability between <code>0</code> and <code>1</code> via Softmax. If <code>prob_trap</code> is high, the model is fooled by <code>&quot;muddy river bank&quot;</code>.</li>
+<li><strong><code>tug = (lr * prob_trap) / tau</code>:</strong> Sets the pull strength. When the model is confused, it tugs hard; once the sentences separate, <code>prob_trap</code> drops near <code>0</code> and the tug fades automatically.</li>
+<li><strong><code>E[q_ids] += ...</code>, <code>E[p_ids] += ...</code>, <code>E[n_ids] -= ...</code>:</strong> The actual learning step. Instead of updating <code>q</code>, <code>p</code>, or <code>n</code> permanently, it divides the tug by the word count (<code>len(...)</code>) and updates the token rows right inside table <code>E</code>.</li>
 </ul>
-<p>Watch that exact 35-step loop run on Riya&#x27;s question:</p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/03_contrastive_training_curve.png" alt="Inside the Contrastive Training Loop (20 Lines of Pure NumPy)"><figcaption>Left: Contrastive loss plunges from <code>3.12</code> to <code>0.02</code> over 35 steps. Right: The river-bank trap actually starts ahead (<code>+0.41</code> vs. <code>-0.36</code>), then the tug-of-war flips them—pulling the true payment up to <code>+0.50</code> and pushing the trap down to <code>-0.45</code>.</figcaption></figure>
-<p>In seconds, the model stops getting fooled and carves out a clear mathematical gap between the real payment sentence and the river-bank trap.</p>
+<p>Watch that exact 30-step loop update <code>E</code> on Riya&#x27;s question:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/03_contrastive_training_curve.png" alt="Inside the Contrastive Training Loop (Updating Token Table E)"><figcaption>Left: Contrastive loss drops from <code>1.33</code> to <code>0.02</code> over 30 steps. Right: The river-bank trap starts ahead (<code>+0.28</code> vs. <code>+0.07</code>), then updates to token table <code>E</code> flip them cleanly—pulling the true payment up to <code>+0.49</code> and pushing the trap down to <code>-0.34</code>.</figcaption></figure>
+<p>In seconds, the model stops getting fooled and carves out a clear gap between the real payment sentence and the river-bank trap.</p>
 <hr>
 <h2>Step 3: What Does the Output Actually Look Like?</h2>
-<p>Once training finishes, we stop updating the weights and freeze the model.</p>
-<p>What is the final file sitting on your disk? You get a saved weight file—typically <code>.safetensors</code>, <code>.bin</code>, or <code>.pt</code>—alongside a small <code>tokenizer.json</code> file that maps words to IDs.</p>
-<p>When you feed this finished model a new sentence, it doesn&#x27;t generate text. It returns one fixed-length float vector (its map address):</p>
+<p>Once training finishes, we stop updating <code>E</code> (and any Transformer layers on top of it) and freeze the model.</p>
+<p>What is the final file sitting on your computer? You get a saved weight file—typically <code>.safetensors</code>, <code>.bin</code>, or <code>.pt</code>—alongside a small <code>tokenizer.json</code> file that maps words to row numbers.</p>
+<p>When you hand this finished model a brand-new sentence, it splits it into tokens, looks up their rows, blends them together, and returns one fixed-length list of decimal numbers (its map address):</p>
 <pre><code class="language-text">&quot;Riya paid 500 rupees at the bank.&quot;  ──►  [0.124, -0.451, 0.892, 0.031, ...]</code></pre>
 <h3>The Numbers Behind the File Size</h3>
 <p>For any model, disk size comes down to simple arithmetic:</p>
@@ -155,25 +179,25 @@ for step in range(35):  # Run 35 tug-of-war updates
 <p>You throw away all the flashcards and loss math. All you keep is this compact, frozen map-maker, ready to turn any new sentence into coordinates in milliseconds.</p>
 <hr>
 <h2>Build &amp; Learn (≤15 Minutes): Train Embeddings in Colab</h2>
-<p>Time to watch both the tug-of-war animation and the 20-line pure NumPy loop run live. Everything works in <strong>Google Colab</strong> in under a minute with no GPU or downloads needed.</p>
+<p>Time to watch both the tug-of-war animation and the token-table <code>E</code> loop run live. Everything works in <strong>Google Colab</strong> in under a minute with no GPU or downloads needed.</p>
 <p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/03b_building_embeddings/03b_building_embeddings.ipynb">Open in Google Colab</a></strong></p>
 <p>Once the notebook opens, press <strong>Shift + Enter</strong> (or click Play ▶) from top to bottom:</p>
 <ul>
 <li><strong>Step 1 — Setup (collapsed):</strong> Hides all chart-drawing code so you only see the clean training steps.</li>
 <li><strong>Step 2 — Watch Random Pins Organize (GIF):</strong> Runs 35 pull-and-push steps on 8 words and plays the live animation right below the cell.</li>
 <li><strong>Step 3 — See the 3 Flashcard Formats:</strong> Draws the pair, lookalike trap, and scored-pair cards for <em>&quot;Riya paid 500 rupees at the bank.&quot;</em></li>
-<li><strong>Step 4 — Run the 20-Line NumPy Loop:</strong> Executes the exact code above (<code>seed=2</code>, <code>35</code> steps) and plots how the true match flips ahead of the river-bank trap.</li>
+<li><strong>Step 4 — Run the 25-Line NumPy Loop:</strong> Executes the exact <code>E</code>-table loop above (<code>seed=12</code>, <code>30</code> steps) and plots how the true match flips ahead of the river-bank trap.</li>
 <li><strong>Step 5 — Try It Yourself!:</strong> Swap in your own words, pulls, and pushes to watch a custom map organize itself.</li>
 </ul>
 <hr>
 <h2>The Simple Takeaway</h2>
 <ul>
 <li><strong>Data is flashcards:</strong> Models learn from matching pairs <code>(q, d+)</code> and tricky lookalike traps <code>(d-)</code> called <strong>hard negatives</strong>.</li>
-<li><strong>Training is contrastive tug-of-war:</strong> Cosine similarity measures closeness, InfoNCE loss scores mistakes, and gradient descent literally adds <code>d+</code> while subtracting <code>d-</code>.</li>
+<li><strong>Tokens build sentences, sentences train tokens:</strong> A sentence vector is built on the fly by averaging its token rows (<code>table[token_ids].mean(axis=0)</code>), and gradient descent sends the tug-of-war updates straight back into token table <code>E</code>.</li>
 <li><strong>The output is a frozen Address Book:</strong> Once training ends, you keep a compact <code>100 MB</code>–<code>2 GB</code> file that turns any sentence into a fixed-length vector in milliseconds.</li>
 </ul>
 <blockquote><p><strong>What&#x27;s Still Broken?</strong><br>
-Even after training a custom map, a sentence is still just a loose bag of pins with no word order. Drop the exact same pins onto the board for <em>&quot;Riya paid 500 rupees at the bank.&quot;</em> and <em>&quot;The bank paid Riya 500 rupees.&quot;</em>, and the average of those vectors looks identical—even though who lost the money completely flipped! Next time, we fix that with <strong>Positional Encodings</strong>—clipping numbered seat tags onto every word so the model always knows <em>who paid whom</em>.</p></blockquote>
+Look back at that one line of code: <code>table[token_ids].mean(axis=0)</code>. Because it simply averages the word pins, word order completely disappears—feed it <em>&quot;Riya paid 500 rupees at the bank.&quot;</em> and <em>&quot;The bank paid Riya 500 rupees.&quot;</em>, and both sentences produce the exact same average vector even though who lost the money flipped! Next time, we fix that with <strong>Positional Encodings</strong>—clipping numbered seat tags onto every token so the model always knows <em>who paid whom</em>.</p></blockquote>
 <hr>
 <blockquote><p><strong>Read the full series:</strong> <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI — Complete Reading List</a><br>
 <strong>Up next (Part 4): Positional Encodings —</strong> <em>Numbered seat tags so &quot;Riya paid the bank&quot; never gets mixed up with &quot;The bank paid Riya.&quot;</em></p></blockquote>
