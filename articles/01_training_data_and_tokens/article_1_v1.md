@@ -1,6 +1,6 @@
 BUILD AND LEARN AI · PART 1
 
-# Why AI Only Knows What It Reads (And How Text Turns Into Tokens)
+# Article 1: Training Data and Tokens
 
 *Part 1 of Build and Learn AI — you can read this on its own, or start from the [Build and Learn AI Reading List](https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4).*
 

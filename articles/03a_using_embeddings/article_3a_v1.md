@@ -1,6 +1,6 @@
 BUILD AND LEARN AI · PART 3A
 
-# How Embeddings Turn Token IDs Into Word Coordinates (And How to Use Them)
+# Article 3A: Embeddings
 
 *Part 3A of Build and Learn AI — you can read this on its own, or start from the [Build and Learn AI Reading List](https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4).*
 

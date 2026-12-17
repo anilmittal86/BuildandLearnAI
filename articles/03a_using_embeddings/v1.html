@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>How Embeddings Turn Token IDs Into Word Coordinates (And How to Use Them) — Build and Learn AI</title>
+  <title>Article 3A: Embeddings — Build and Learn AI</title>
   <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/v1.html">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="How Embeddings Turn Token IDs Into Word Coordinates (And How to Use Them)">
+  <meta property="og:title" content="Article 3A: Embeddings">
   <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/assets/01_roll_numbers_vs_coords_v1.png">
   <style>
     body {
@@ -42,7 +42,7 @@
 <body>
   <article>
 <p class="kicker"><strong>BUILD AND LEARN AI · PART 3A</strong></p>
-<h1>How Embeddings Turn Token IDs Into Word Coordinates (And How to Use Them)</h1>
+<h1>Article 3A: Embeddings</h1>
 <p><em>Part 3A of Build and Learn AI — you can read this on its own, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
 <p>In <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/02_bpe/v1.html">Part 2</a>, we saw how Byte Pair Encoding splits <em>&quot;Riya paid 500 rupees at the bank.&quot;</em> into subword pieces (<code>R</code> + <code>iya</code>, <code>paid</code>, <code>500</code>, <code>ru</code> + <code>pees</code>, <code>at</code>, <code>the</code>, <code>bank</code>, <code>.</code>) and gives each piece an integer ID.</p>
 <p>That solves unknown words and keeps sequence lengths short, yet it leaves an immediate problem. Look at GPT-4&#x27;s real BPE IDs for seven everyday words: <code>money</code> is <code>#3300</code>, <code>bank</code> is <code>#6201</code>, <code>paid</code> is <code>#7318</code>, <code>coffee</code> is <code>#11033</code>, <code>river</code> is <code>#15140</code>, <code>banana</code> is <code>#44196</code>, and <code>chai</code> is <code>#45181</code>.</p>

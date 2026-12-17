@@ -124,6 +124,9 @@ This series is published under our own dedicated **Build and Learn AI** Medium P
 
 * **Kicker (Above the Title):** Always include a kicker line at the very top of the draft in the format:
   `BUILD AND LEARN AI · PART [X]`
+* **Title (`#` H1 Header):** Start the main `#` heading with `Article [X]:` (except Part 0's standalone opener `# What Is AI? (And Why We Will Build Our Way Through It)`) so Medium Reading List entries stay numbered in exact sequence:
+  `# Article [X]: [Clear Topic or Question Title]`
+  *(Examples: `# Article 1: Training Data and Tokens`, `# Article 2: BPE (Byte Pair Encoding)`, `# Article 3A: Embeddings`, `# Article 3B: How Embedding Models Learn Coordinates From Scratch`)*
 * **Standalone Intro Note (Top of Article):** Include a brief, italicized 1-line pointer right under the title/subtitle so readers arriving mid-series aren't lost:
   *Part \[X\] of Build and Learn AI — you can read this on its own, or start from the [Build and Learn AI Reading List](https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4).*
 * **Series Footer (Bottom of Article):** End every draft with the official Medium List link and a short teaser for the next article:

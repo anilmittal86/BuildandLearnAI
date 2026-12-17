@@ -299,7 +299,8 @@ def build_set(article_list, out_filename="index.html", md_target_page="", root_f
             f.write(full_html)
         print(f"Built {out_path} -> {canonical}")
         href = f"{rel_dir}/{md_target_page}"
-        index_items.append(f'<li><a href="{href}"><strong>{html.escape(item["part"])}:</strong> {html.escape(title)}</a></li>')
+        entry = html.escape(title) if title.startswith("Article ") else f'<strong>{html.escape(item["part"])}:</strong> {html.escape(title)}'
+        index_items.append(f'<li><a href="{href}">{entry}</a></li>')
 
     landing_body = (
         '<p class="kicker"><strong>BUILD AND LEARN AI</strong></p>\n'

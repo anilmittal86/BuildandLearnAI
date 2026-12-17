@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>How Byte Pair Encoding Builds a Tokenizer Vocabulary From Raw Text — Build and Learn AI</title>
+  <title>Article 2: BPE (Byte Pair Encoding) — Build and Learn AI</title>
   <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/02_bpe/v1.html">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="How Byte Pair Encoding Builds a Tokenizer Vocabulary From Raw Text">
+  <meta property="og:title" content="Article 2: BPE (Byte Pair Encoding)">
   <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/02_bpe/assets/01_bpe_merge_steps_v1.png">
   <style>
     body {
@@ -42,7 +42,7 @@
 <body>
   <article>
 <p class="kicker"><strong>BUILD AND LEARN AI · PART 2</strong></p>
-<h1>How Byte Pair Encoding Builds a Tokenizer Vocabulary From Raw Text</h1>
+<h1>Article 2: BPE (Byte Pair Encoding)</h1>
 <p><em>Part 2 of Build and Learn AI — you can read this on its own, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
 <p>In <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/01_training_data_and_tokens/v1.html">Part 1</a>, we passed <em>&quot;Riya paid 500 rupees at the bank.&quot;</em> through GPT-4&#x27;s tokenizer (<code>cl100k_base</code>) and watched it split <code>Riya</code> into <code>R</code> + <code>iya</code> and <code>rupees</code> into <code>ru</code> + <code>pees</code>, while keeping <code>paid</code>, <code>at</code>, and <code>bank</code> intact.</p>
 <p>That behavior raises a practical engineering question. Nobody maintains a hand-written list of valid prefixes and suffixes across hundreds of languages, programming syntaxes, and spellings. Instead, the tokenizer learns its chunk table directly from raw text using an algorithm called <strong>Byte Pair Encoding (BPE)</strong>.</p>

@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>How Embedding Models Learn Word Coordinates From Scratch — Build and Learn AI</title>
+  <title>Article 3B: How Embedding Models Learn Coordinates From Scratch — Build and Learn AI</title>
   <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/v1.html">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="How Embedding Models Learn Word Coordinates From Scratch">
+  <meta property="og:title" content="Article 3B: How Embedding Models Learn Coordinates From Scratch">
   <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/01_embedding_training_live.gif">
   <style>
     body {
@@ -42,7 +42,7 @@
 <body>
   <article>
 <p class="kicker"><strong>BUILD AND LEARN AI · PART 3B</strong></p>
-<h1>How Embedding Models Learn Word Coordinates From Scratch</h1>
+<h1>Article 3B: How Embedding Models Learn Coordinates From Scratch</h1>
 <p><em>Part 3B of Build and Learn AI — you can read this on its own, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
 <p>In <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/v1.html">Part 3A</a>, we saw a ready-made embedding model (<code>MiniLM</code>) rank <em>&quot;Riya paid 500 rupees at the bank.&quot;</em> cleanly above a tricky sentence about a river bank. Once you see that work in practice, an obvious engineering question comes up: where do all those word coordinates actually come from?</p>
 <p>Nobody types numbers for hundreds of thousands of words into an office spreadsheet by hand. Even if you tried, manual lists wouldn&#x27;t survive new slang, domain jargon, or subtle phrasing. Instead, the model learns its own lookup table by playing millions of rounds of tug-of-war on real text pairs.</p>

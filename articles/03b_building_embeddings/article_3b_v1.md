@@ -1,6 +1,6 @@
 BUILD AND LEARN AI · PART 3B
 
-# How Embedding Models Learn Word Coordinates From Scratch
+# Article 3B: How Embedding Models Learn Coordinates From Scratch
 
 *Part 3B of Build and Learn AI — you can read this on its own, or start from the [Build and Learn AI Reading List](https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4).*
 
