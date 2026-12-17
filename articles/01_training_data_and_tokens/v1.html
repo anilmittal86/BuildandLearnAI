@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why AI Only Knows What It Reads (And How Text Turns Into Tokens) — Build and Learn AI</title>
+  <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/01_training_data_and_tokens/v1.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Why AI Only Knows What It Reads (And How Text Turns Into Tokens)">
+  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/01_training_data_and_tokens/assets/03_training_data_scale.png">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 0 20px;
+      color: #0F172A;
+      background: #FFFFFF;
+      line-height: 1.7;
+      font-size: 18px;
+    }
+    .kicker {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: #0284C7;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 2.1em; line-height: 1.2; margin-top: 0; }
+    h2 { font-size: 1.45em; margin-top: 2em; }
+    figure { margin: 28px 0; text-align: center; }
+    figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #E2E8F0; }
+    figcaption { font-size: 14px; color: #64748B; margin-top: 8px; }
+    blockquote { border-left: 3px solid #0EA5E9; margin: 24px 0; padding: 8px 18px; color: #334155; background: #F8FAFC; }
+    code { background: #F1F5F9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    pre { background: #0F172A; color: #F8FAFC; padding: 16px 20px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.5; margin: 22px 0; }
+    pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+    hr { border: 0; border-top: 1px solid #E2E8F0; margin: 32px 0; }
+    a { color: #0284C7; }
+  </style>
+</head>
+<body>
+  <article>
+<p class="kicker"><strong>BUILD AND LEARN AI · PART 1</strong></p>
+<h1>Why AI Only Knows What It Reads (And How Text Turns Into Tokens)</h1>
+<p><em>Part 1 of Build and Learn AI — you can read this on its own, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
+<p>In <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/00_Welcome_to_AI/v1.html">Part 0</a>, we wired up three small models in Colab to convert spoken English into Bengali audio. That demo showed one clear thing about modern AI: nobody hardcoded Bengali grammar rules into those models. They picked up the language directly from examples.</p>
+<p>Once you ship an AI feature to real users, though, that reliance on examples shows up quickly. Whenever a model handles standard Python or US English cleanly, then stumbles on an Indian name, a Hinglish support chat, or a regional script, the first instinct is usually to tweak the prompt or blame the model settings. Most of the time, the issue started long before you wrote that prompt.</p>
+<p>Two things decide how well a language model handles your text: what it read during training, and how a small preprocessing step chops your words into pieces before the model ever sees them.</p>
+<hr>
+<h2>What You Read Shapes What You Know</h2>
+<p>You can usually tell what someone reads just by talking to them for five minutes. A friend who follows stock markets all day thinks in Sensex moves, repo rates, and quarterly earnings. Another friend who lives on cricket forums talks about pitch conditions, strike rates, and Ranji Trophy form.</p>
+<p>Ask the market regular about yesterday&#x27;s Ranji match, and they&#x27;ll draw a blank. It isn&#x27;t a question of intelligence; it simply wasn&#x27;t in what they read. Language models behave the exact same way. During training, a model doesn&#x27;t memorize facts in a searchable database. It adjusts billions of internal numbers based on which patterns appear millions of times in its <strong>training data</strong> (the massive mix of web pages, books, Wikipedia articles, public code, and news archives fed to it before release), and which ones barely show up at all.</p>
+<p>Before a model can learn from any of that text, it runs into a basic constraint: computers only do math on numbers, not raw strings. You can&#x27;t multiply matrices on a word like <code>&quot;rupees&quot;</code> or <code>&quot;नमस्ते&quot;</code> directly. Every piece of text has to pass through a <strong>tokenizer</strong>, a tool that splits text into chunks called <strong>tokens</strong> and swaps each chunk for an integer ID from a fixed lookup table.</p>
+<p>Think of those IDs like college roll numbers. Roll number <code>41</code> and roll number <code>42</code> don&#x27;t mean two students share the same marks or background; they are just row numbers in a register. Token IDs work the same way. They only tell the model which row to look up in its table.</p>
+<p>Even choosing what enters that register involves a sharp engineering trade-off. Give every whole word its own roll number, and your dictionary swells into millions of entries once you count typos, plurals, URLs, and regional spellings, while still failing on any brand-new word. Give every single character its own roll number, and the dictionary stays tiny, yet a simple paragraph stretches into thousands of tiny steps for the model to process. Modern models settle in the middle with <strong>subword tokens</strong>: frequent words stay intact in one piece, while rarer words split into smaller chunks that appear often enough across the training text.</p>
+<hr>
+<h2>How Big Is Modern Training Data?</h2>
+<p>When engineers say an AI model has read a lot of text, the scale is easy to underestimate. A single WhatsApp message is roughly 20 tokens, a Medium article is around 1,500 tokens, and a full novel is about 100,000 tokens.</p>
+<p>Modern large language models train on roughly <strong>12 trillion tokens</strong>, which works out to around 120 million novels worth of text.</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/01_training_data_and_tokens/assets/03_training_data_scale.png" alt="You Are What You Read: How Big Is LLM Training Data"><figcaption>From one WhatsApp message to ~12 trillion tokens. A modern LLM trains on roughly 120 million novels worth of text.</figcaption></figure>
+<p>At that scale, a model gets very comfortable with whatever dominated those trillions of tokens, such as standard English prose and popular programming languages like Python. At the same time, if regional Indian languages, local idioms, or Hinglish chats made up only a tiny fraction of that mix, the model will naturally be weaker there.</p>
+<hr>
+<h2>How a Tokenizer Actually Splits a Sentence</h2>
+<p>To see what a model actually receives, let&#x27;s pass our running example through GPT-4&#x27;s real tokenizer (<code>cl100k_base</code>). Here is what happens to the 7-word sentence <strong>&quot;Riya paid 500 rupees at the bank.&quot;</strong>:</p>
+<pre><code class="language-text">Chunks : [&#x27;R&#x27;, &#x27;iya&#x27;, &#x27; paid&#x27;, &#x27; &#x27;, &#x27;500&#x27;, &#x27; ru&#x27;, &#x27;pees&#x27;, &#x27; at&#x27;, &#x27; the&#x27;, &#x27; bank&#x27;, &#x27;.&#x27;]
+IDs    : [ 49, 80574,    7318, 220,  2636, 11369,  82400,   520,    279,    6201,  13]</code></pre>
+<p>Those 7 everyday words turned into <strong>11 tokens</strong>. Common English words like <code>paid</code>, <code>at</code>, <code>the</code>, and <code>bank</code> stayed intact as single tokens (with the leading space glued onto the front), and each got its own integer roll number.</p>
+<p>Notice what didn&#x27;t stay whole: an everyday Indian name like <code>Riya</code> got split into <code>R</code> and <code>iya</code>, and <code>rupees</code> split into <code>ru</code> and <code>pees</code>. Try the same structure with <code>&quot;John paid 500 dollars at the bank.&quot;</code>, and the exact same tokenizer needs only <strong>9 tokens</strong>, because <code>John</code> and <code>dollars</code> appeared often enough in its training text to earn single entries in the vocabulary.</p>
+<p>We see the exact same behavior in our Colab chart on the sentence <code>&quot;I ordered 2 hot samosas, unforgettably crispy!&quot;</code>:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/01_training_data_and_tokens/assets/01_token_chunks.png" alt="How AI Reads One Sentence (Not Word by Word!)"><figcaption>An 8-word sentence turns into 14 tokens. Spaces (<code>·</code>) attach to the front of the next word, <code>&quot;samosas&quot;</code> splits into <code>sam</code> + <code>osas</code>, and <code>&quot;unforgettably&quot;</code> breaks into four pieces.</figcaption></figure>
+<p>Three small details in that chart explain how tokenizers behave in practice:</p>
+<ul>
+<li><strong>Spaces aren&#x27;t thrown away:</strong> That leading dot (<code>·</code>) shows the space glued onto the front of <code>ordered</code>, <code>hot</code>, <code>sam</code>, <code>un</code>, and <code>crispy</code>. Before numbers like <code>2</code>, the space sits in its own token.</li>
+<li><strong>Common English stays whole:</strong> Words like <code>ordered</code>, <code>hot</code>, and <code>crispy</code> show up so often in English text that they stay single tokens.</li>
+<li><strong>Uncommon or long words split up:</strong> Because <code>samosas</code> appeared less often in the tokenizer&#x27;s training mix, it splits into <code>sam</code> and <code>osas</code>. Longer words like <code>unforgettably</code> break into four smaller pieces (<code>un</code>, <code>forget</code>, <code>t</code>, <code>ably</code>) that the model can reuse across thousands of other words.</li>
+</ul>
+<hr>
+<h2>Why Indian Languages Pay a Hidden Token Tax</h2>
+<p>Remember our Bengali translation app from Part 0? Here is where training data balance turns into a real engineering cost.</p>
+<p>When we pass <code>&quot;Good morning, how are you today?&quot;</code> through the exact same GPT-4 tokenizer across five formats, the token counts jump sharply:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/01_training_data_and_tokens/assets/02_language_token_tax.png" alt="Same Meaning, Different Token Cost"><figcaption>Writing &quot;Good morning, how are you today?&quot; takes 8 tokens in English, 11 in Python, 14 in Hinglish (<code>Subah namaste, aaj aap kaise hain?</code>), 26 in Hindi (<code>सुप्रभात, आज आप कैसे हैं?</code>), and 36 in Bengali (<code>সুপ্রভাত, আজ আপনি কেমন আছেন?</code>).</figcaption></figure>
+<p>That gap between 8 tokens in English and 36 in Bengali is a <strong>4.5× token tax</strong> for the exact same meaning. To see why non-English scripts inflate so quickly, it helps to separate two things: how many raw bytes a script needs on disk, and how efficiently the tokenizer packs those bytes into chunks.</p>
+<pre><code class="language-text">Total Tokens = Total UTF-8 Bytes / Average Bytes per Token</code></pre>
+<p>Two factors push <code>Total Tokens</code> up at the same time for Indian scripts. First, standard English letters take <strong>1 byte</strong> each in UTF-8, while Devanagari and Bengali characters take <strong>3 bytes</strong> each, so that 28-character Bengali greeting already weighs 72 bytes compared to 32 bytes in English. Second, because <code>cl100k_base</code> built its vocabulary mainly from English text, English averages <strong>4.0 bytes per token</strong> (whole words pack into one ID), whereas Bengali drops to <strong>2.0 bytes per token</strong> because the tokenizer falls back to tiny raw-byte fragments.</p>
+<p>In production, API bills, context limits, and response times all scale with <code>Total Tokens</code>. Serving users in Hindi or Bengali with an English-heavy tokenizer doesn&#x27;t just risk weaker fluency; it takes 3× to 4.5× more tokens to process the exact same thought.</p>
+<hr>
+<h2>Build &amp; Learn (≤15 Minutes): Count Tokens in Google Colab</h2>
+<p>Seeing your own sentences split token by token makes this click right away. Everything runs in a ready-to-use <strong>Google Colab</strong> notebook in your browser, with no Python installation, GPU, or API key required.</p>
+<p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/01_training_data_and_tokens/article_1_tokens.ipynb">Open in Google Colab</a></strong></p>
+<p>Once the notebook opens, press <strong>Shift + Enter</strong> (or click the Play ▶ button) on each cell from top to bottom. All chart-drawing boilerplate is hidden inside the collapsed <strong>Step 1</strong> form cell, so you only see the short tokenizer code that matters.</p>
+<ul>
+<li><strong>Step 1: Setup &amp; Chart Helpers (Collapsed):</strong> Click ▶ once to install <code>tiktoken</code> and load the plotting functions in the background.</li>
+<li><strong>Step 2: Chop One Sentence Into Tokens:</strong> Loads GPT-4&#x27;s <code>cl100k_base</code> tokenizer, encodes <code>sentence</code> into token IDs, decodes each ID back into its text chunk, and plots the token blocks below the cell.</li>
+<li><strong>Step 3: Compare Five Languages Side by Side:</strong> Runs <code>enc.encode(text)</code> on the same greeting in English, Python code, Hinglish, Hindi, and Bengali, prints the counts, and draws the comparison bar chart.</li>
+<li><strong>Step 4: Plot Training Data Scale:</strong> Generates the log-scale chart comparing a 20-token WhatsApp message against 12 trillion training tokens.</li>
+</ul>
+<h3>Try It Yourself in Step 2</h3>
+<p>Change <code>sentence</code> in <strong>Step 2</strong> and re-run just that cell to see how the tokenizer handles your own inputs:</p>
+<ul>
+<li>Test our running example: <code>&quot;Riya paid 500 rupees at the bank.&quot;</code></li>
+<li>Try your own full name, hometown, or a Hinglish line from WhatsApp</li>
+<li>Paste a URL or a made-up word and check how many pieces it turns into</li>
+</ul>
+<hr>
+<h2>The Simple Takeaway</h2>
+<ul>
+<li><strong>Training mix defines fluency and blind spots:</strong> Language models learn statistical patterns from trillions of tokens, so they handle frequent patterns well and stumble where coverage was thin.</li>
+<li><strong>Tokens are subword chunks with roll-number IDs:</strong> Text isn&#x27;t read word by word; it is split into reusable pieces mapped to arbitrary integer indices before reaching the model.</li>
+<li><strong>Script and training bias hit cost and speed:</strong> English stays compact (~4 bytes per token), while Hindi and Bengali can burn 3× to 4.5× more tokens for the exact same meaning.</li>
+</ul>
+<blockquote><p><strong>What&#x27;s Still Broken?</strong><br>
+So far, we treated the tokenizer as a black box that somehow knew to split <code>Riya</code> into <code>R</code> + <code>iya</code> and <code>rupees</code> into <code>ru</code> + <code>pees</code> without crashing on unseen words. We still haven&#x27;t seen how an algorithm actually builds that chunk table from raw training text without letting the dictionary explode or shrinking everything down to single letters. In Part 2, we open that black box and write <strong>Byte Pair Encoding (BPE)</strong> from scratch in 30 lines of Python to see how those subword chunks are learned automatically.</p></blockquote>
+<hr>
+<blockquote><p><strong>Read the full series:</strong> <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI — Complete Reading List</a><br>
+<strong>Up next (Part 2):</strong> Byte Pair Encoding (BPE) — How a 30-line counting loop from 1994 builds a subword vocabulary directly from training text.</p></blockquote>
+  </article>
+</body>
+</html>

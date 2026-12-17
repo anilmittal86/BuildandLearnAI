@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Embeddings Turn Token IDs Into Word Coordinates (And How to Use Them) — Build and Learn AI</title>
+  <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/v1.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="How Embeddings Turn Token IDs Into Word Coordinates (And How to Use Them)">
+  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/assets/01_roll_numbers_vs_coords_v1.png">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 0 20px;
+      color: #0F172A;
+      background: #FFFFFF;
+      line-height: 1.7;
+      font-size: 18px;
+    }
+    .kicker {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: #0284C7;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 2.1em; line-height: 1.2; margin-top: 0; }
+    h2 { font-size: 1.45em; margin-top: 2em; }
+    figure { margin: 28px 0; text-align: center; }
+    figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #E2E8F0; }
+    figcaption { font-size: 14px; color: #64748B; margin-top: 8px; }
+    blockquote { border-left: 3px solid #0EA5E9; margin: 24px 0; padding: 8px 18px; color: #334155; background: #F8FAFC; }
+    code { background: #F1F5F9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    pre { background: #0F172A; color: #F8FAFC; padding: 16px 20px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.5; margin: 22px 0; }
+    pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+    hr { border: 0; border-top: 1px solid #E2E8F0; margin: 32px 0; }
+    a { color: #0284C7; }
+  </style>
+</head>
+<body>
+  <article>
+<p class="kicker"><strong>BUILD AND LEARN AI · PART 3A</strong></p>
+<h1>How Embeddings Turn Token IDs Into Word Coordinates (And How to Use Them)</h1>
+<p><em>Part 3A of Build and Learn AI — you can read this on its own, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
+<p>In <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/02_bpe/v1.html">Part 2</a>, we saw how Byte Pair Encoding splits <em>&quot;Riya paid 500 rupees at the bank.&quot;</em> into subword pieces (<code>R</code> + <code>iya</code>, <code>paid</code>, <code>500</code>, <code>ru</code> + <code>pees</code>, <code>at</code>, <code>the</code>, <code>bank</code>, <code>.</code>) and gives each piece an integer ID.</p>
+<p>That solves unknown words and keeps sequence lengths short, yet it leaves an immediate problem. Look at GPT-4&#x27;s real BPE IDs for seven everyday words: <code>money</code> is <code>#3300</code>, <code>bank</code> is <code>#6201</code>, <code>paid</code> is <code>#7318</code>, <code>coffee</code> is <code>#11033</code>, <code>river</code> is <code>#15140</code>, <code>banana</code> is <code>#44196</code>, and <code>chai</code> is <code>#45181</code>.</p>
+<p>On that number line, <code>chai</code> (<code>#45181</code>) sits right next to <code>banana</code> (<code>#44196</code>) rather than anywhere near <code>coffee</code> (<code>#11033</code>). Like college roll numbers in a register, adjacent token IDs only tell a model which row to look up. They carry zero information about meaning.</p>
+<hr>
+<h2>What Is an Embedding?</h2>
+<p>Embeddings give meaning to tokens by replacing a single arbitrary row ID with a list of numeric coordinates. As humans, we already connect the word <code>&quot;money&quot;</code> with rupees, bank accounts, payments, and wallets. An <strong>embedding</strong> builds that same structured sense inside a machine.</p>
+<p>When you shortlist apartments on NoBroker or MagicBricks, a listing ID like <code>#45181</code> tells you nothing about whether two flats fit your needs. Instead, you represent each flat with a feature list like <code>[monthly_rent, sq_ft, bhk_count, km_from_office]</code>. Two flats near the same office with similar rent end up close together across those features, even if their listing numbers are thousands apart.</p>
+<p>Word and sentence embeddings work the exact same way, just with hundreds of learned features instead of four housing filters. When a model receives <code>#45181</code> (<code>chai</code>), it doesn&#x27;t do arithmetic on the integer <code>45181</code>. It jumps straight to row <code>45181</code> inside a giant coordinate table and retrieves a <strong>384-number coordinate vector</strong> (for <code>all-MiniLM-L6-v2</code>):</p>
+<pre><code class="language-text">&quot;chai&quot; (#45181)  ──►  [-0.124, 0.058, -0.035, -0.004, ... 384 numbers total]</code></pre>
+<p>Larger embedding models store even wider coordinate rows (<code>1,024</code>, <code>1,536</code>, or <code>3,072</code> numbers). Unlike human-labeled columns like <code>rent</code> or <code>bhk_count</code>, each number inside a trained embedding encodes subtle patterns learned from reading billions of sentences. When you project those 384 coordinates down onto a 2D chart using PCA, words with related meanings cluster together automatically:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/assets/01_roll_numbers_vs_coords_v1.png" alt="Why Token IDs Aren&#x27;t Enough: Roll Numbers vs. Learned Coordinates"><figcaption>Left: BPE token IDs are arbitrary register numbers where <code>chai</code> (<code>#45181</code>) lands near <code>banana</code> (<code>#44196</code>). Right: Real 384-dimensional coordinates from <code>MiniLM</code> projected to 2D group <code>chai</code> near <code>coffee</code> and <code>paid</code> near <code>money</code>.</figcaption></figure>
+<hr>
+<h2>Static Coordinates and Double-Meaning Words (<code>bank</code>)</h2>
+<p>Zooming into those 2D clusters highlights a real limitation you run into with standalone word vectors, especially for a word like <strong><code>bank</code></strong> in our running sentence:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/assets/02_meaning_neighborhoods_v1.png" alt="Static Word Embeddings: How &#x27;bank&#x27; Sits Between Both Meanings"><figcaption>Real 384-dimensional vectors from <code>all-MiniLM-L6-v2</code> projected to 2D. Because a single standalone vector gives <code>bank</code> only one fixed row of coordinates, it gets pulled halfway between finance words and water words.</figcaption></figure>
+<p>Before seeing the surrounding sentence (<code>Riya paid 500 rupees...</code> versus <code>muddy river...</code>), a static lookup vector for <code>bank</code> cannot tell whether you mean an HDFC branch or a riverbank. Giving <code>bank</code> one permanent row forces its coordinates to compromise between both topics. Sentence encoders solve this by passing token vectors through Transformer context layers before producing the final embedding.</p>
+<hr>
+<h2>Measuring Similarity and Checking Vector Memory</h2>
+<p>To retrieve matching documents in search or RAG, an application needs a numeric score comparing two vectors. Checking raw Euclidean gap fails easily when documents have different magnitudes, so production search compares the <strong>angle</strong> between vectors instead:</p>
+<pre><code class="language-text">cosine_similarity(a, b) = (a · b) / (||a|| * ||b||)</code></pre>
+<p>When two vectors point in the same direction, the cosine similarity approaches <strong><code>+1.0</code></strong>. When they are unrelated (<code>90°</code> apart), the score sits near <strong><code>0.0</code></strong>, and opposing directions turn negative toward <code>-1.0</code>. If you normalize every stored vector to length <code>1</code> beforehand (<code>||a|| = ||b|| = 1</code>), the denominator disappears cleanly and similarity becomes a fast dot product <code>a · b</code>.</p>
+<p>Computing all pairwise cosine similarities on our test words illustrates how close <code>bank</code> sits to both senses in <code>all-MiniLM-L6-v2</code>:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/assets/03_similarity_heatmap_v1.png" alt="Cosine Similarity Matrix Across Word Vectors"><figcaption><code>bank</code> scores nearly identically with <code>money</code> (<code>0.47</code>) and <code>river</code> (<code>0.50</code>), while dropping sharply with unrelated words like <code>banana</code> (<code>0.28</code>). <code>paid</code> and <code>money</code> align closely at <code>0.48</code>.</figcaption></figure>
+<p>In Python, encoding sentences and ranking candidate matches takes just a few lines with <code>sentence-transformers</code>:</p>
+<pre><code class="language-python">from sentence_transformers import SentenceTransformer
+from sklearn.metrics.pairwise import cosine_similarity
+
+model = SentenceTransformer(&quot;all-MiniLM-L6-v2&quot;)  # Compact 384-dim open model
+query = &quot;How much money did Riya spend at the bank?&quot;
+docs = [&quot;Riya paid 500 rupees at the bank.&quot;, &quot;Boats docked along the muddy river bank at sunset.&quot;]
+
+q_vec = model.encode([query], normalize_embeddings=True)  # L2-normalize to length 1
+d_vecs = model.encode(docs, normalize_embeddings=True)
+scores = cosine_similarity(q_vec, d_vecs)[0]  # Returns [0.76, 0.19]</code></pre>
+<p>Setting <code>normalize_embeddings=True</code> scales every vector to length <code>1.0</code> at encode time so your vector database can rank millions of chunks with fast dot products. Vector storage scales linearly with dimension count:</p>
+<pre><code class="language-text">Index RAM (Bytes) = Num Chunks × Vector Dimensions × Bytes per Float</code></pre>
+<p>With standard 32-bit floats (<code>4 bytes</code> per number), each <code>384</code>-number vector from <code>MiniLM</code> uses <code>1.5 KB</code>, whereas a <code>3,072</code>-number vector from <code>OpenAI text-embedding-3-large</code> uses <code>12 KB</code>, increasing vector RAM and index costs by <strong>8×</strong> for the exact same document count.</p>
+<hr>
+<h2>Popular Embedding Models and How to Evaluate Them</h2>
+<p>Different projects balance accuracy, multilingual coverage, latency, and index cost differently. Teams generally choose across two options:</p>
+<ul>
+<li><strong>Cloud APIs:</strong> <strong>OpenAI</strong> (<code>text-embedding-3-small</code> at 1,536 dims and <code>3-large</code> at 3,072 dims) is widely used for English search and RAG. <strong>Google Gemini Embedding</strong> unifies text and multimodal search, while <strong>Cohere Embed</strong> and <strong>Voyage AI</strong> perform strongly on retrieval benchmarks and technical code.</li>
+<li><strong>Open-Weight Models:</strong> <strong><code>all-MiniLM-L6-v2</code></strong> (<code>384</code> dims) runs comfortably on CPU for lightweight English apps. For Hindi, Bengali, and mixed Indian-language workloads, <strong><code>BGE-M3</code></strong> (<code>1,024</code> dims), <strong>Multilingual E5</strong>, <strong>Nomic Embed</strong>, and <strong>Qwen-Embedding</strong> support multi-script retrieval locally.</li>
+</ul>
+<p>Before putting any embedding model into production, verify quality across four checks:</p>
+<ol>
+<li><strong>Use MTEB as a shortlist filter:</strong> Public leaderboards like <strong>MTEB</strong> (Massive Text Embedding Benchmark) rank models across retrieval, clustering, and semantic similarity so you don&#x27;t pick outdated architectures.</li>
+<li><strong>Test keyword traps from your domain:</strong> Public scores don&#x27;t reflect your internal jargon, product names, or Hinglish phrases. Collect 30–50 real user queries paired with tricky distractors containing overlapping keywords (like <code>river bank</code>) and check top-3 recall.</li>
+<li><strong>Run fast pair sanity checks:</strong> Verify domain synonyms outscore unrelated noise (<code>paid</code> + <code>rupees</code> beating <code>paid</code> + <code>banana</code>).</li>
+<li><strong>Match dimensions to infrastructure:</strong> Test whether a compact <code>384</code> or <code>768</code> vector hits your accuracy bar before paying <code>4×</code>–<code>8×</code> index storage overhead.</li>
+</ol>
+<p>Running that sanity check on Riya&#x27;s query shows <code>MiniLM</code> ranking the right payment document at <strong><code>0.76</code></strong> while pushing the <code>&quot;muddy river bank&quot;</code> distractor down to <strong><code>0.19</code></strong>:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/assets/04_evaluating_embeddings_v1.png" alt="Evaluating Embeddings — Query: &quot;How much money did Riya spend at the bank?&quot;"><figcaption>Left: <code>MiniLM</code> scores <code>&quot;Riya paid 500 rupees at the bank.&quot;</code> at <code>0.76</code>, well ahead of <code>&quot;Boats docked along the muddy river bank.&quot;</code> (<code>0.19</code>). Right: Vector dimensions and relative index RAM across common models.</figcaption></figure>
+<hr>
+<h2>Build &amp; Learn (≤15 Minutes): Inspect Real Embeddings in Colab</h2>
+<p>Running real 384-dimensional vectors against GPT-4&#x27;s BPE token IDs shows why geometric similarity beats exact keyword matching. Everything runs in <strong>Google Colab</strong> in under two minutes with no GPU or API keys needed.</p>
+<p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/03a_using_embeddings/03a_using_embeddings_v1.ipynb">Open in Google Colab</a></strong></p>
+<p>Once the notebook opens, press <strong>Shift + Enter</strong> (or click Play ▶) from top to bottom:</p>
+<ul>
+<li><strong>Step 1: Setup (collapsed):</strong> Installs <code>sentence-transformers</code> and <code>tiktoken</code>, keeping plotting boilerplate tucked away.</li>
+<li><strong>Step 2: Compare Token IDs vs. Coordinates:</strong> Tokenizes <code>&quot;Riya paid 500 rupees at the bank.&quot;</code>, inspects <code>chai</code>&#x27;s 384-number vector (<code>#45181</code>), and plots BPE roll numbers beside PCA clusters.</li>
+<li><strong>Step 3: Inspect <code>bank</code> Between Topics:</strong> Plots financial words, river words, and cafe words showing where a static vector lands <code>bank</code>.</li>
+<li><strong>Step 4: Compute Cosine Similarity Scores:</strong> Builds the full <code>7 × 7</code> cosine similarity matrix.</li>
+<li><strong>Step 5: Run a Retrieval Sanity Check:</strong> Scores Riya&#x27;s query against the <code>&quot;river bank&quot;</code> distractor and compares popular model dimensions.</li>
+<li><strong>Step 6: Try It Yourself:</strong> Swap in your own word list (including multi-meaning words like <code>bat</code>) to plot custom clusters and similarities.</li>
+</ul>
+<hr>
+<h2>The Simple Takeaway</h2>
+<ul>
+<li><strong>Token IDs carry no semantic geometry:</strong> Integer IDs (<code>#44196</code> vs. <code>#45181</code>) only act as register row pointers into a table.</li>
+<li><strong>Embeddings encode meaning as coordinate vectors:</strong> Models represent every token and sentence as a multi-dimensional vector where similar meanings align in cosine angle.</li>
+<li><strong>Always verify on hard keyword distractors and RAM budgets:</strong> Good retrieval separates true intent (<code>0.76</code>) from shared-keyword traps (<code>0.19</code>) while fitting your vector storage budget (<code>384</code> vs. <code>3,072</code> dimensions).</li>
+</ul>
+<blockquote><p><strong>What&#x27;s Still Broken?</strong><br>
+We just used a ready-made model (<code>all-MiniLM-L6-v2</code>) to retrieve <code>&quot;Riya paid 500 rupees at the bank.&quot;</code> ahead of a <code>&quot;river bank&quot;</code> distractor (<code>0.76</code> vs. <code>0.19</code>). Right now, though, those 384 coordinates per word came straight out of a pre-trained file, leaving open how a model actually discovers those numbers from scratch without human labeling. In Part 3B, we build that training loop in 25 lines of NumPy and watch random numbers in token matrix <code>E</code> organize across 35 updates.</p></blockquote>
+<hr>
+<blockquote><p><strong>Read the full series:</strong> <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI — Complete Reading List</a><br>
+<strong>Up next (Part 3B):</strong> Building Embeddings — How contrastive training updates token table <code>E</code> across 35 loops to learn word coordinates from scratch.</p></blockquote>
+  </article>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Embedding Models Learn Word Coordinates From Scratch — Build and Learn AI</title>
+  <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/v1.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="How Embedding Models Learn Word Coordinates From Scratch">
+  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/01_embedding_training_live.gif">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 0 20px;
+      color: #0F172A;
+      background: #FFFFFF;
+      line-height: 1.7;
+      font-size: 18px;
+    }
+    .kicker {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: #0284C7;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 2.1em; line-height: 1.2; margin-top: 0; }
+    h2 { font-size: 1.45em; margin-top: 2em; }
+    figure { margin: 28px 0; text-align: center; }
+    figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #E2E8F0; }
+    figcaption { font-size: 14px; color: #64748B; margin-top: 8px; }
+    blockquote { border-left: 3px solid #0EA5E9; margin: 24px 0; padding: 8px 18px; color: #334155; background: #F8FAFC; }
+    code { background: #F1F5F9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    pre { background: #0F172A; color: #F8FAFC; padding: 16px 20px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.5; margin: 22px 0; }
+    pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+    hr { border: 0; border-top: 1px solid #E2E8F0; margin: 32px 0; }
+    a { color: #0284C7; }
+  </style>
+</head>
+<body>
+  <article>
+<p class="kicker"><strong>BUILD AND LEARN AI · PART 3B</strong></p>
+<h1>How Embedding Models Learn Word Coordinates From Scratch</h1>
+<p><em>Part 3B of Build and Learn AI — you can read this on its own, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
+<p>In <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/03a_using_embeddings/v1.html">Part 3A</a>, we saw a ready-made embedding model (<code>MiniLM</code>) rank <em>&quot;Riya paid 500 rupees at the bank.&quot;</em> cleanly above a tricky sentence about a river bank. Once you see that work in practice, an obvious engineering question comes up: where do all those word coordinates actually come from?</p>
+<p>Nobody types numbers for hundreds of thousands of words into an office spreadsheet by hand. Even if you tried, manual lists wouldn&#x27;t survive new slang, domain jargon, or subtle phrasing. Instead, the model learns its own lookup table by playing millions of rounds of tug-of-war on real text pairs.</p>
+<hr>
+<h2>The Big Idea: A Tug-of-War on Random Numbers</h2>
+<p>Imagine starting with a blank table where every word gets random coordinates. At Step 0, the layout is pure noise: <code>money</code> might sit right next to <code>banana</code>, while <code>river</code> sits beside <code>rupees</code>.</p>
+<p>Now apply two simple rules over and over across millions of examples:</p>
+<ul>
+<li><strong>Pull matches closer:</strong> Words that belong in the same context (<code>paid</code>, <code>rupees</code>, and <code>money</code>) get nudged closer together.</li>
+<li><strong>Push mismatches apart:</strong> Unrelated words (<code>paid</code> and <code>banana</code>) get nudged farther away from each other.</li>
+</ul>
+<p>Watch 8 words move from random starting spots into distinct clusters in 35 steps:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/01_embedding_training_live.gif" alt="How Embedding Models Learn: The Tug-of-War"><figcaption>All 8 words start at random coordinates (Step 0). Over 35 steps, matching words pull together while unrelated ones drift apart, leaving <code>bank</code> anchored between <code>money</code> and <code>river</code>.</figcaption></figure>
+<p>Nobody ever wrote a rule saying <code>&quot;rupees are a form of money.&quot;</code> Those neighborhoods emerged purely from repeated pull and push updates.</p>
+<hr>
+<h2>Step 1: Preparing the Training Examples</h2>
+<p>Before training starts, we need examples that tell the model which texts belong together and which don&#x27;t. We don&#x27;t feed it grammar rules or dictionaries; we organize real text into three standard training formats:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/02_training_data_formats.png" alt="Preparing the Data: Three Training Formats"><figcaption>The three standard formats used to train embedding models: matching pairs <code>(q, d+)</code>, triplets with a hard negative <code>(q, d+, d-)</code>, and scored pairs <code>(s1, s2, y)</code>.</figcaption></figure>
+<ul>
+<li><strong>Pairs <code>(q, d+)</code>:</strong> A query <code>q</code> and its matching document <code>d+</code>. This is the standard format used at web scale.</li>
+<li><strong>Triplets <code>(q, d+, d-)</code>:</strong> A query <code>q</code>, its true match <code>d+</code>, and a tricky lookalike trap <code>d-</code>.</li>
+<li><strong>Scored Pairs <code>(s1, s2, y)</code>:</strong> Two sentences paired with a target similarity score <code>y</code> between <code>0.0</code> and <code>1.0</code> to teach finer degrees of closeness.</li>
+</ul>
+<p>In practice, triplets are where retrieval quality jumps most. Teaching a model to separate Riya&#x27;s bank payment from <em>&quot;Hot masala chai&quot;</em> is too easy; even an untrained model separates completely unrelated words quickly.</p>
+<p>To force the model to pay attention to context, we feed it a <strong>hard negative</strong> (<code>d-</code>), such as <em>&quot;Muddy river bank&quot;</em>. Because <code>d-</code> shares the keyword <code>bank</code> with the query, simple keyword overlap fails, and the model has to adjust its weights based on the surrounding words.</p>
+<hr>
+<h2>Step 2: From Token Table <code>E</code> to Sentence Vectors</h2>
+<p>A question that confuses many engineers at first is: if the model only stores one row of numbers per token (word or subword), how do we train it on full sentences?</p>
+<p>A model can never store a lookup table of sentences because there are infinite possible sentences. Instead, it stores a single trainable lookup table <code>E</code> for tokens. Whenever a sentence arrives during training, the model builds a vector for that sentence on the fly from its tokens, checks the error, and sends the update straight back into the rows of <code>E</code>.</p>
+<p>Here is that four-step loop on a small example.</p>
+<h3>1. Turn Tokens Into One Sentence Vector (Lookup and Mean Pooling)</h3>
+<p>Since sentences aren&#x27;t stored in memory, we build a sentence vector temporarily by looking up each token&#x27;s row in table <code>E</code> and averaging the columns. Suppose <code>E</code> currently holds these 2-number rows:</p>
+<pre><code class="language-text">Row 0 (&quot;riya&quot;):   [ 0.2,  0.8]
+Row 1 (&quot;paid&quot;):   [ 0.4, -0.2]
+Row 2 (&quot;rupees&quot;): [ 0.6,  0.0]</code></pre>
+<p>For the 3-token phrase <em>&quot;Riya paid rupees&quot;</em>, <strong>Mean Pooling</strong> computes:</p>
+<pre><code class="language-text">v_sentence = (1 / T) * (v_token_1 + v_token_2 + ... + v_token_T)
+
+Column 1: (0.2 + 0.4 + 0.6) / 3 = 0.4
+Column 2: (0.8 - 0.2 + 0.0) / 3 = 0.2
+Sentence vector = [0.4, 0.2]</code></pre>
+<p>Dividing by <code>T</code> (the token count) keeps short and long sentences on the same numeric scale, rather than letting a 20-word sentence grow larger than a 3-word sentence just from summing more rows. Notice that <code>[0.4, 0.2]</code> isn&#x27;t stored anywhere; it only exists for this forward pass.</p>
+<p><em>(Production note: Full Transformer embedding models like BGE or OpenAI&#x27;s pass token vectors through self-attention layers before averaging, so <code>bank</code> absorbs context from <code>rupees</code> or <code>river</code> before the final pooling step.)</em></p>
+<h3>2. Score Closeness Between Sentences (Dot Product)</h3>
+<p>Next, we run that exact lookup-and-average on all three parts of our triplet:</p>
+<ul>
+<li><strong>Query <code>q</code>:</strong> <code>&quot;riya spending&quot;</code></li>
+<li><strong>True match <code>p</code> (<code>d+</code>):</strong> <code>&quot;riya paid rupees bank&quot;</code></li>
+<li><strong>Hard negative trap <code>n</code> (<code>d-</code>):</strong> <code>&quot;muddy river bank&quot;</code></li>
+</ul>
+<p>To measure whether <code>q</code> aligns better with <code>p</code> or <code>n</code>, we multiply matching coordinates and sum them up (dot product, or cosine similarity when vectors are scaled to length <code>1</code>):</p>
+<pre><code class="language-text">sim(q, p) = q · p        sim(q, n) = q · n</code></pre>
+<p>When two sentence vectors point in the same direction, their matching coordinates share signs and <code>sim</code> becomes positive and large. When they point in opposite directions, <code>sim</code> turns negative, and values near <code>0</code> mean unrelated.</p>
+<h3>3. Measure How Fooled the Model Is (Contrastive Loss)</h3>
+<p>Raw similarity scores can range across any positive or negative numbers, so we need a single penalty score telling us how badly the river-bank trap fooled the model. We convert both scores into probabilities using Softmax (scaled by a temperature knob <code>τ</code>, usually <code>0.05</code> to <code>0.2</code>) and take the negative log:</p>
+<pre><code class="language-text">L = -log( exp(sim(q, p) / τ) / [ exp(sim(q, p) / τ) + exp(sim(q, n) / τ) ] )</code></pre>
+<p>Here <code>τ</code> controls how harshly close traps get punished: smaller <code>τ</code> sharpens small differences between <code>sim(q, p)</code> and <code>sim(q, n)</code>. When <code>p</code> scores much higher than <code>n</code>, the fraction inside <code>log</code> approaches <code>1.0</code> and loss <code>L</code> drops near <code>0</code>; when the trap <code>n</code> scores higher, the fraction shrinks and <code>L</code> spikes.</p>
+<p><em>(In real training batches, say 32 <code>(q, p)</code> pairs at once, the other 31 documents in the batch also serve as free negative traps in the denominator.)</em></p>
+<h3>4. Send Updates Back Into Token Table <code>E</code> (Gradient Descent)</h3>
+<p>Because sentence vectors <code>q</code>, <code>p</code>, and <code>n</code> are temporary averages, we don&#x27;t update them directly. Calculus pushes the error backward through the average and nudges the underlying token rows inside table <code>E</code>.</p>
+<p>Let <code>P_trap</code> be the probability the model wrongly assigns to the trap <code>n</code>. Each token in a sentence receives <code>1 / T</code> of that sentence&#x27;s update:</p>
+<pre><code class="language-text">tug = (lr * P_trap) / τ
+For each token in Query q:    E[token] += (tug / len(q)) * (p - n)  # Move toward p, away from n
+For each token in Positive p: E[token] += (tug / len(p)) * q        # Pull toward q
+For each token in Negative n: E[token] -= (tug / len(n)) * q        # Push away from q</code></pre>
+<p>Here <code>lr</code> (learning rate) caps the step size, while <code>P_trap</code> automatically scales the pull strength. When the trap still fools the model (<code>P_trap</code> near <code>1</code>), <code>tug</code> is large; once <code>p</code> separates cleanly from <code>n</code> (<code>P_trap</code> near <code>0</code>), updates fade naturally. Dividing by <code>len(...)</code> distributes each nudge evenly across the tokens in that sentence.</p>
+<p>Watch what happens to <code>bank</code>: it appears in both <code>p</code> (pulled toward Riya&#x27;s spending) and <code>n</code> (pushed away from Riya&#x27;s spending). Those opposing updates keep <code>bank</code> sitting right between money words and river words.</p>
+<hr>
+<h3>The Complete Loop in 25 Lines of Pure NumPy</h3>
+<p>Here is that exact token-to-sentence training loop written in plain NumPy, with zero deep learning frameworks hiding the math:</p>
+<pre><code class="language-python">import numpy as np  # Load NumPy for vector math
+
+vocab = {&quot;riya&quot;: 0, &quot;spending&quot;: 1, &quot;paid&quot;: 2, &quot;rupees&quot;: 3, &quot;bank&quot;: 4, &quot;muddy&quot;: 5, &quot;river&quot;: 6}  # Give each token a row number
+np.random.seed(12)  # Fix random numbers so you see the exact same start
+E = np.random.randn(len(vocab), 4) * 0.5  # Address Book: 7 tokens, 4 random numbers each
+
+q_ids = [vocab[&quot;riya&quot;], vocab[&quot;spending&quot;]]  # Row IDs for Query
+p_ids = [vocab[&quot;riya&quot;], vocab[&quot;paid&quot;], vocab[&quot;rupees&quot;], vocab[&quot;bank&quot;]]  # Row IDs for Match (d+)
+n_ids = [vocab[&quot;muddy&quot;], vocab[&quot;river&quot;], vocab[&quot;bank&quot;]]  # Row IDs for Trap (d-)
+
+def sentence_vec(token_ids, table):  # Look up token rows and average them into 1 sentence vector
+    return table[token_ids].mean(axis=0)  # Mean pooling across rows
+
+lr, tau = 0.1, 0.2  # lr = nudge size; tau = how harshly we punish close traps
+
+for step in range(35):  # Run 35 tug-of-war updates on token table E
+    q, p, n = sentence_vec(q_ids, E), sentence_vec(p_ids, E), sentence_vec(n_ids, E)  # Build sentence pins from E
+    sim_pos, sim_neg = float(np.dot(q, p)), float(np.dot(q, n))  # Score closeness to match vs. trap
+    exp_pos, exp_neg = np.exp(sim_pos / tau), np.exp(sim_neg / tau)  # Turn raw scores into positive weights
+    prob_trap = exp_neg / (exp_pos + exp_neg)  # How fooled (0 to 1) the model is by the trap
+    loss = -np.log(exp_pos / (exp_pos + exp_neg))  # Compute InfoNCE penalty (lower is better)
+    tug = (lr * prob_trap) / tau  # Tug harder when confused; soften once separated
+    E[q_ids] += (tug / len(q_ids)) * (p - n)  # Send nudge back into &quot;riya&quot; and &quot;spending&quot;
+    E[p_ids] += (tug / len(p_ids)) * q  # Pull &quot;riya&quot;, &quot;paid&quot;, &quot;rupees&quot;, &quot;bank&quot; closer to query
+    E[n_ids] -= (tug / len(n_ids)) * q  # Push &quot;muddy&quot;, &quot;river&quot;, &quot;bank&quot; away from query</code></pre>
+<h3>Why Each Part of the Loop Matters</h3>
+<ul>
+<li><strong>Trainable lookup table (<code>E</code>):</strong> Creates a <code>7 × 4</code> matrix of random numbers, one row per token in <code>vocab</code>. Every update modifies <code>E</code> directly.</li>
+<li><strong>Dynamic sentence assembly (<code>sentence_vec</code>):</strong> Grabs the rows matching a sentence&#x27;s token IDs and averages them (<code>mean(axis=0)</code>), avoiding any need to store sentence-level parameters.</li>
+<li><strong>Self-adjusting tug (<code>prob_trap</code> and <code>tug</code>):</strong> Computes how confused the model is via Softmax (<code>0</code> to <code>1</code>). Early on, high confusion drives large updates; once the true match separates from the trap, the updates shrink on their own.</li>
+<li><strong>Distributed row updates (<code>E[...] += ...</code>):</strong> Splits the gradient by token count (<code>len(...)</code>) and pushes it directly into the rows of <code>E</code>, rather than modifying <code>q</code>, <code>p</code>, or <code>n</code> themselves.</li>
+</ul>
+<p>Running those 35 iterations on Riya&#x27;s query produces this training curve:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/03_contrastive_training_curve.png" alt="Inside the Contrastive Training Loop (Updating Token Table E)"><figcaption>Left: Contrastive loss drops from <code>1.33</code> to <code>0.01</code> over 35 loops. Right: The river-bank trap starts ahead (<code>+0.28</code> vs. <code>+0.07</code>), then updates to token table <code>E</code> pull the true payment up to <code>+0.51</code> and push the trap down to <code>-0.36</code>.</figcaption></figure>
+<h3>Inside Matrix <code>E</code>: Step 0 vs. Step 35</h3>
+<p>We can inspect every number in the <code>7 × 4</code> matrix <code>E</code> before training (<code>Step 0</code>) and after 35 updates (<code>Step 35</code>), just like comparing two sheets in Excel:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/04_matrix_e_updates.png" alt="Inside Matrix E: Every Cell Before vs. After 35 Loops (Excel View)"><figcaption>Every cell of matrix <code>E</code> before training (<code>Step 0</code>), after 35 loops (<code>Step 35</code>), and the net change (<code>Δ = E35 − E0</code>).</figcaption></figure>
+<p>Three clear patterns show up in that table:</p>
+<ul>
+<li><strong><code>paid</code> and <code>rupees</code> moved in lockstep (<code>+0.19, -0.19, +0.10, -0.24</code>):</strong> Because both appear only inside the true match <code>p</code>, gradient descent gave them identical updates (<code>+q/4</code>).</li>
+<li><strong><code>muddy</code> and <code>river</code> shifted the opposite way (<code>-0.25, +0.25, -0.13, +0.31</code>):</strong> Because both appear only inside the trap <code>n</code>, gradient descent pushed them away from <code>q</code> (<code>-q/3</code>).</li>
+<li><strong><code>bank</code> barely moved (<code>0.12</code> total shift):</strong> Since <code>bank</code> appears in both <code>p</code> and <code>n</code>, the pull (<code>+q/4</code>) and push (<code>-q/3</code>) nearly cancelled out, leaving <code>bank</code> anchored between both contexts.</li>
+</ul>
+<p>If you want to trace the formulas cell by cell, you can <strong><a href="https://github.com/anilmittal86/BuildandLearnAI/raw/main/articles/03b_building_embeddings/matrix_e_35_loops.xlsx">download the 35-loop Excel workbook (<code>matrix_e_35_loops.xlsx</code>)</a></strong>. Tab 1 has live Excel formulas for <code>Step 35 − Step 0</code>, and Tab 2 logs all 35 iterations (<code>252</code> rows).</p>
+<hr>
+<h2>Step 3: What the Finished Model Looks Like on Disk</h2>
+<p>Once training finishes, we stop updating <code>E</code> (along with any Transformer layers above it) and freeze the weights. On disk, a finished embedding model is simply a saved weight file (typically <code>.safetensors</code>, <code>.bin</code>, or <code>.pt</code>) paired with a <code>tokenizer.json</code> file that maps tokens to row numbers.</p>
+<p>When you pass a brand-new sentence to that frozen model, it splits the text into tokens, looks up their rows, blends them together, and returns one fixed-length list of decimal numbers:</p>
+<pre><code class="language-text">&quot;Riya paid 500 rupees at the bank.&quot;  ──►  [0.124, -0.451, 0.892, 0.031, ...]</code></pre>
+<h3>Checking File Size and Memory</h3>
+<p>Estimating how much disk or RAM an embedding model needs comes down to basic multiplication:</p>
+<pre><code class="language-text">File Size = Total Parameters × Bytes per Number</code></pre>
+<p>Standard 32-bit floats (<code>FP32</code>) take <code>4 bytes</code> per parameter, while half-precision floats (<code>FP16</code> or <code>BF16</code>) take <code>2 bytes</code>. Most production embedding models have <code>30M</code> to <code>500M</code> parameters, so the saved file lands between <strong><code>100 MB</code> and <code>2 GB</code></strong>, small enough to run locally on a laptop. Each document&#x27;s output vector typically holds <code>384</code> to <code>1,536</code> numbers (<code>1.5 KB</code> to <code>6 KB</code> per stored chunk), and all the training triplets and loss math are discarded once training ends.</p>
+<hr>
+<h2>Build &amp; Learn (≤15 Minutes): Train Embeddings in Colab</h2>
+<p>Watching both the 8-word tug-of-war animation and the <code>7 × 4</code> matrix <code>E</code> update live makes the math much easier to follow. Everything runs in <strong>Google Colab</strong> in under a minute with no GPU or API keys needed.</p>
+<p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/03b_building_embeddings/03b_building_embeddings.ipynb">Open in Google Colab</a></strong></p>
+<p>Once the notebook opens, press <strong>Shift + Enter</strong> (or click Play ▶) from top to bottom:</p>
+<ul>
+<li><strong>Step 1: Setup (collapsed):</strong> Hides plotting and Excel-export boilerplate so only the core training code stays visible.</li>
+<li><strong>Step 2: Watch 8 Words Organize (GIF):</strong> Runs 35 pull-and-push steps on 8 words and plays the animation right below the cell.</li>
+<li><strong>Step 3: Inspect the Three Data Formats:</strong> Plots the pair, triplet (with the river-bank hard negative), and scored-pair training examples for <em>&quot;Riya paid 500 rupees at the bank.&quot;</em></li>
+<li><strong>Step 4: Run the 25-Line NumPy Loop:</strong> Executes the <code>E</code>-table loop above (<code>seed=12</code>, <code>35</code> loops) and charts how the true match pulls ahead of the trap.</li>
+<li><strong>Step 5: Inspect Matrix <code>E</code> and Export to Excel:</strong> Draws the Step 0 vs. Step 35 comparison table, plays the animated update GIF, and saves <code>matrix_e_35_loops.xlsx</code> for download.</li>
+<li><strong>Step 6: Try It Yourself:</strong> Edit <code>my_words</code>, <code>my_pulls</code>, and <code>my_pushes</code> (preloaded with medical and cricket terms) to watch custom word clusters organize themselves.</li>
+</ul>
+<hr>
+<h2>The Simple Takeaway</h2>
+<ul>
+<li><strong>Training examples teach context, not just keywords:</strong> Models learn from matching pairs <code>(q, d+)</code> and lookalike traps <code>(d-)</code> called <strong>hard negatives</strong>.</li>
+<li><strong>Sentences build on the fly, token rows get updated:</strong> A sentence vector comes from averaging its token rows (<code>table[token_ids].mean(axis=0)</code>), and gradient descent sends updates straight back into token table <code>E</code>.</li>
+<li><strong>Production output is compact:</strong> Once trained, you discard the training triplets and keep a frozen <code>100 MB</code>–<code>2 GB</code> model that converts sentences into vectors in milliseconds.</li>
+</ul>
+<blockquote><p><strong>What&#x27;s Still Broken?</strong><br>
+Look back at the line <code>table[token_ids].mean(axis=0)</code>. Because simple averaging ignores position, <em>&quot;Riya paid 500 rupees at the bank.&quot;</em> and <em>&quot;The bank paid Riya 500 rupees.&quot;</em> produce the exact same output vector, even though the meaning flipped completely. In Part 4, we fix that with <strong>Positional Encodings</strong>, attaching order information like train seat numbers to every token so the model knows <em>who paid whom</em>.</p></blockquote>
+<hr>
+<blockquote><p><strong>Read the full series:</strong> <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI — Complete Reading List</a><br>
+<strong>Up next (Part 4):</strong> Positional Encodings — How models track word order like train seat numbers so &quot;Riya paid the bank&quot; doesn&#x27;t look identical to &quot;The bank paid Riya.&quot;</p></blockquote>
+  </article>
+</body>
+</html>

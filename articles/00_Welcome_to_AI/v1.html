@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What Is AI? (And Why We Will Build Our Way Through It) — Build and Learn AI</title>
+  <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/00_Welcome_to_AI/v1.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="What Is AI? (And Why We Will Build Our Way Through It)">
+  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/00_Welcome_to_AI/images/article_0_sensors_vs_ai.png">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 0 20px;
+      color: #0F172A;
+      background: #FFFFFF;
+      line-height: 1.7;
+      font-size: 18px;
+    }
+    .kicker {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: #0284C7;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 2.1em; line-height: 1.2; margin-top: 0; }
+    h2 { font-size: 1.45em; margin-top: 2em; }
+    figure { margin: 28px 0; text-align: center; }
+    figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #E2E8F0; }
+    figcaption { font-size: 14px; color: #64748B; margin-top: 8px; }
+    blockquote { border-left: 3px solid #0EA5E9; margin: 24px 0; padding: 8px 18px; color: #334155; background: #F8FAFC; }
+    code { background: #F1F5F9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    pre { background: #0F172A; color: #F8FAFC; padding: 16px 20px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.5; margin: 22px 0; }
+    pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+    hr { border: 0; border-top: 1px solid #E2E8F0; margin: 32px 0; }
+    a { color: #0284C7; }
+  </style>
+</head>
+<body>
+  <article>
+<p class="kicker"><strong>BUILD AND LEARN AI · PART 0</strong></p>
+<h1>What Is AI? (And Why We Will Build Our Way Through It)</h1>
+<p><em>Part 0 of Build and Learn AI — you can read this on its own, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
+<p>For decades, machines were built around rigid triggers. If you wanted a system to detect rain, you wired up a moisture sensor. If you wanted an automated trolley to stop before hitting a wall, you attached a distance sensor with a fixed cutoff like <code>distance &lt; 1m</code>. The machine didn&#x27;t understand what sat in front of it. It only reacted to a raw threshold, braking just as hard for a dry leaf blowing past as for a concrete wall.</p>
+<p>Modern AI changes how machines handle that exact same job. Instead of relying only on hard-coded rules written by an engineer, a model reads camera frames, audio waves, or raw text and learns patterns directly from examples. That lets software handle the messy, ambiguous inputs humans navigate every day, from recognizing speech to spotting context in a sentence.</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/00_Welcome_to_AI/images/article_0_sensors_vs_ai.png" alt="Same Job, Different Brain: Stopping Before an Obstacle — Before AI vs. With AI"><figcaption>Classical software follows a fixed threshold rule (<code>if distance &lt; 1m</code>). An AI model learns from examples to tell a wall or child apart from a passing leaf.</figcaption></figure>
+<hr>
+<h2>Why I Started This Series</h2>
+<p>If you open LinkedIn or X on any weekday morning, there is another model release, another paper benchmark, and another acronym thread making you feel behind. Even as a Machine Learning engineer working with these tools daily, the pace can get noisy fast.</p>
+<p>Most introductory tutorials make the learning curve steeper than it needs to be. They throw terms like <em>transformers, embeddings, backpropagation,</em> and <em>quantization</em> at you on day one without showing what problem each piece actually solves in code.</p>
+<p>This series, <strong>Build and Learn AI</strong>, takes a different approach. If I can&#x27;t explain a mechanism in plain language and map it directly to the underlying numbers or code, I leave it out. And in every single part, we spend under 30 minutes running a focused Google Colab build so you understand AI by working with it, not just reading summaries.</p>
+<hr>
+<h2>What We Will Build Together</h2>
+<p>We work our way from how text first enters a model all the way to running models efficiently and building agent workflows:</p>
+<ol>
+<li><strong>Inputs (Articles 1–4):</strong> How machines turn raw text into numbers they can compute on, covering training data, tokenization, BPE, embeddings, and positional encodings.</li>
+<li><strong>Building Blocks (Articles 5–14):</strong> The core layers inside a modern Transformer, from attention and softmax to feed-forward networks, residuals, and normalization.</li>
+<li><strong>Architectures (Articles 15–18):</strong> How those blocks assemble into encoder-only (BERT), decoder-only (GPT), encoder-decoder (T5), and Mixture of Experts models.</li>
+<li><strong>Training (Articles 19–22):</strong> How models measure error with loss functions, update weights via backpropagation, tune optimizers, and align with human feedback.</li>
+<li><strong>Inference (Articles 23–24):</strong> What happens at runtime when a model samples tokens, manages its context window, and reuses key-value caches.</li>
+<li><strong>Compute and Memory (Articles 25–28):</strong> Why models need GPUs, how parameter counts translate to FLOPs, and what precision formats do to VRAM usage.</li>
+<li><strong>Efficiency (Articles 29–32):</strong> Techniques like LoRA, quantization, QLoRA, and GGUF that let you run and fine-tune models on consumer hardware.</li>
+<li><strong>End-to-End Finale (Article 33):</strong> Tracing one single sentence step by step through every layer we built.</li>
+<li><strong>Applications and Agents (Articles 34–41):</strong> Applying these models in production through structured JSON outputs, RAG, tool calling, ReAct loops, memory, MCP, evals, and multimodal pipelines.</li>
+</ol>
+<hr>
+<h2>Your First 30-Minute Build: Speech to Bengali</h2>
+<p>Before touching any theory, let&#x27;s see modern pattern-learning models pass data across a real pipeline. For this opener, we wire up a small application in Google Colab that records spoken English from your microphone, translates it into Bengali text, and optionally reads the Bengali translation aloud.</p>
+<p>Here is the three-stage relay inside the notebook:</p>
+<ol>
+<li><strong>Listen:</strong> <code>whisper-tiny</code> converts your recorded voice audio into English text.</li>
+<li><strong>Translate:</strong> Meta&#x27;s <code>nllb-200</code> converts that English sentence into Bengali script.</li>
+<li><strong>Speak:</strong> <code>gTTS</code> synthesizes a playable <code>.mp3</code> audio clip in Bengali.</li>
+</ol>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/00_Welcome_to_AI/images/article_0_voice_to_bengali_flow_v1.png" alt="Under the Hood: Your Voice to Bengali in 3 Steps"><figcaption>Instead of one giant do-everything system, practical AI apps chain small, specialized models in a clean pipeline.</figcaption></figure>
+<p>Notice the architecture pattern right away: you don&#x27;t train or rely on one massive model to do everything. Three small, specialized models pass the baton in order, while a quick plotting helper draws your sound wave and measures how many seconds each step took.</p>
+<hr>
+<h2>Build &amp; Learn (≤30 Minutes): Run It in Google Colab</h2>
+<p>Rather than making you configure Python audio drivers or package versions on your laptop, the entire opener sits in a click-and-run <strong>Google Colab</strong> notebook running on Google&#x27;s cloud servers.</p>
+<p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/00_Welcome_to_AI/notebooks/article_0_voice_to_bengali.ipynb">Open in Google Colab</a></strong></p>
+<p>Once the notebook opens, <em>(optional for faster speed)</em> choose <strong>Runtime → Change runtime type → T4 GPU</strong>, then press <strong>Shift + Enter</strong> (or click Play ▶) from top to bottom:</p>
+<ul>
+<li><strong>Step 1: Setup &amp; Helpers (collapsed):</strong> Installs <code>transformers</code>, <code>gTTS</code>, <code>gradio</code>, and <code>librosa</code>, and hides chart-plotting boilerplate inside a collapsed form cell.</li>
+<li><strong>Step 2: Load the Models Once:</strong> Checks whether a GPU or CPU is active, then loads <code>whisper-tiny</code> and <code>nllb-200</code> into memory once so Colab doesn&#x27;t re-download weights on every recording.</li>
+<li><strong>Step 3: Connect Listen, Translate, and Speak:</strong> Runs the pipeline end to end and launches a <strong>Gradio</strong> browser widget with a microphone button (<code>gradio.live</code> link) because Colab runs on cloud servers that can&#x27;t access your local mic directly.</li>
+</ul>
+<h3>Quick Tips When You Run It</h3>
+<ul>
+<li><strong>Browser blocked the mic?</strong> Open the printed <code>https://....gradio.live</code> link directly in a new tab, grant microphone permission, record your sentence, and hit <strong>Submit</strong>.</li>
+<li><strong>Want to test another Indian language?</strong> Change <code>&quot;ben_Beng&quot;</code> in Step 3 to <code>&quot;hin_Deva&quot;</code> (Hindi) or <code>&quot;tam_Taml&quot;</code> (Tamil), and set <code>lang=&quot;hi&quot;</code> or <code>lang=&quot;ta&quot;</code> in <code>gTTS</code>.</li>
+</ul>
+<hr>
+<h2>The Simple Takeaway</h2>
+<ul>
+<li><strong>AI learns patterns instead of rigid rules:</strong> Old systems break outside pre-written conditions like <code>distance &lt; 1m</code>, whereas trained models handle noisy audio, images, and text from examples.</li>
+<li><strong>Practical AI apps are pipelines:</strong> Real products rarely depend on a single monolithic model. They connect focused models like <code>Whisper → NLLB → gTTS</code> cleanly.</li>
+<li><strong>Learning happens by building:</strong> Running small models end to end in Colab strips away the hype and turns abstract ideas into mechanics you can measure.</li>
+</ul>
+<blockquote><p><strong>What&#x27;s Still Broken?</strong><br>
+Our Bengali translator works straight out of the box, yet we treated every model inside it as a black box. Look closer at the translation model (<code>nllb-200</code>): nobody programmed Bengali grammar into it by hand, and computers still cannot compute matrix math directly on raw characters like <code>&quot;rupees&quot;</code> or <code>&quot;শুভ&quot;</code>. In Part 1, we look at how training data shapes what a model knows and how a tokenizer converts messy text into integer IDs.</p></blockquote>
+<hr>
+<blockquote><p><strong>Read the full series:</strong> <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI — Complete Reading List</a><br>
+<strong>Up next (Part 1):</strong> Training Data and Tokens — Why AI models only know what they read, and how text turns into subword IDs.</p></blockquote>
+  </article>
+</body>
+</html>
