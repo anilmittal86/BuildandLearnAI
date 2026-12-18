@@ -21,7 +21,7 @@ Now apply two simple rules over and over across millions of examples:
 
 Watch 8 words move from random starting spots into distinct clusters in 35 steps:
 
-![How Embedding Models Learn: The Tug-of-War](assets/01_embedding_training_live.gif)
+![How Embedding Models Learn: The Tug-of-War](assets/01_embedding_training_live_v1.gif)
 *Caption: All 8 words start at random coordinates (Step 0). Over 35 steps, matching words pull together while unrelated ones drift apart, leaving `bank` anchored between `money` and `river`.*
 
 Nobody ever wrote a rule saying `"rupees are a form of money."` Those neighborhoods emerged purely from repeated pull and push updates.
@@ -32,7 +32,7 @@ Nobody ever wrote a rule saying `"rupees are a form of money."` Those neighborho
 
 Before training starts, we need examples that tell the model which texts belong together and which don't. We don't feed it grammar rules or dictionaries; we organize real text into three standard training formats:
 
-![Preparing the Data: Three Training Formats](assets/02_training_data_formats.png)
+![Preparing the Data: Three Training Formats](assets/02_training_data_formats_v1.png)
 *Caption: The three standard formats used to train embedding models: matching pairs `(q, d+)`, triplets with a hard negative `(q, d+, d-)`, and scored pairs `(s1, s2, y)`.*
 
 * **Pairs `(q, d+)`:** A query `q` and its matching document `d+`. This is the standard format used at web scale.
@@ -133,7 +133,7 @@ import numpy as np  # Load NumPy for vector math
 
 vocab = {"riya": 0, "spending": 1, "paid": 2, "rupees": 3, "bank": 4, "muddy": 5, "river": 6}  # Give each token a row number
 np.random.seed(12)  # Fix random numbers so you see the exact same start
-E = np.random.randn(len(vocab), 4) * 0.5  # Address Book: 7 tokens, 4 random numbers each
+E = np.random.randn(len(vocab), 4) * 0.5  # Lookup table E: 7 tokens, 4 random numbers each
 
 q_ids = [vocab["riya"], vocab["spending"]]  # Row IDs for Query
 p_ids = [vocab["riya"], vocab["paid"], vocab["rupees"], vocab["bank"]]  # Row IDs for Match (d+)
@@ -145,7 +145,7 @@ def sentence_vec(token_ids, table):  # Look up token rows and average them into 
 lr, tau = 0.1, 0.2  # lr = nudge size; tau = how harshly we punish close traps
 
 for step in range(35):  # Run 35 tug-of-war updates on token table E
-    q, p, n = sentence_vec(q_ids, E), sentence_vec(p_ids, E), sentence_vec(n_ids, E)  # Build sentence pins from E
+    q, p, n = sentence_vec(q_ids, E), sentence_vec(p_ids, E), sentence_vec(n_ids, E)  # Build sentence vectors from E
     sim_pos, sim_neg = float(np.dot(q, p)), float(np.dot(q, n))  # Score closeness to match vs. trap
     exp_pos, exp_neg = np.exp(sim_pos / tau), np.exp(sim_neg / tau)  # Turn raw scores into positive weights
     prob_trap = exp_neg / (exp_pos + exp_neg)  # How fooled (0 to 1) the model is by the trap
@@ -165,14 +165,14 @@ for step in range(35):  # Run 35 tug-of-war updates on token table E
 
 Running those 35 iterations on Riya's query produces this training curve:
 
-![Inside the Contrastive Training Loop (Updating Token Table E)](assets/03_contrastive_training_curve.png)
+![Inside the Contrastive Training Loop (Updating Token Table E)](assets/03_contrastive_training_curve_v1.png)
 *Caption: Left: Contrastive loss drops from `1.33` to `0.01` over 35 loops. Right: The river-bank trap starts ahead (`+0.28` vs. `+0.07`), then updates to token table `E` pull the true payment up to `+0.51` and push the trap down to `-0.36`.*
 
 ### Inside Matrix `E`: Step 0 vs. Step 35
 
 We can inspect every number in the `7 × 4` matrix `E` before training (`Step 0`) and after 35 updates (`Step 35`), just like comparing two sheets in Excel:
 
-![Inside Matrix E: Every Cell Before vs. After 35 Loops (Excel View)](assets/04_matrix_e_updates.png)
+![Inside Matrix E: Every Cell Before vs. After 35 Loops (Excel View)](assets/04_matrix_e_updates_v1.png)
 *Caption: Every cell of matrix `E` before training (`Step 0`), after 35 loops (`Step 35`), and the net change (`Δ = E35 − E0`).*
 
 Three clear patterns show up in that table:
@@ -211,7 +211,7 @@ Standard 32-bit floats (`FP32`) take `4 bytes` per parameter, while half-precisi
 
 Watching both the 8-word tug-of-war animation and the `7 × 4` matrix `E` update live makes the math much easier to follow. Everything runs in **Google Colab** in under a minute with no GPU or API keys needed.
 
-👉 **[Open in Google Colab](https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/03b_building_embeddings/03b_building_embeddings.ipynb)**
+👉 **[Open in Google Colab](https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/03b_building_embeddings/03b_building_embeddings_v1.ipynb)**
 
 Once the notebook opens, press **Shift + Enter** (or click Play ▶) from top to bottom:
 

@@ -7,7 +7,7 @@
   <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/v1.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Article 3B: How Embedding Models Learn Coordinates From Scratch">
-  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/01_embedding_training_live.gif">
+  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/01_embedding_training_live_v1.gif">
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
@@ -55,12 +55,12 @@
 <li><strong>Push mismatches apart:</strong> Unrelated words (<code>paid</code> and <code>banana</code>) get nudged farther away from each other.</li>
 </ul>
 <p>Watch 8 words move from random starting spots into distinct clusters in 35 steps:</p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/01_embedding_training_live.gif" alt="How Embedding Models Learn: The Tug-of-War"><figcaption>All 8 words start at random coordinates (Step 0). Over 35 steps, matching words pull together while unrelated ones drift apart, leaving <code>bank</code> anchored between <code>money</code> and <code>river</code>.</figcaption></figure>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/01_embedding_training_live_v1.gif" alt="How Embedding Models Learn: The Tug-of-War"><figcaption>All 8 words start at random coordinates (Step 0). Over 35 steps, matching words pull together while unrelated ones drift apart, leaving <code>bank</code> anchored between <code>money</code> and <code>river</code>.</figcaption></figure>
 <p>Nobody ever wrote a rule saying <code>&quot;rupees are a form of money.&quot;</code> Those neighborhoods emerged purely from repeated pull and push updates.</p>
 <hr>
 <h2>Step 1: Preparing the Training Examples</h2>
 <p>Before training starts, we need examples that tell the model which texts belong together and which don&#x27;t. We don&#x27;t feed it grammar rules or dictionaries; we organize real text into three standard training formats:</p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/02_training_data_formats.png" alt="Preparing the Data: Three Training Formats"><figcaption>The three standard formats used to train embedding models: matching pairs <code>(q, d+)</code>, triplets with a hard negative <code>(q, d+, d-)</code>, and scored pairs <code>(s1, s2, y)</code>.</figcaption></figure>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/02_training_data_formats_v1.png" alt="Preparing the Data: Three Training Formats"><figcaption>The three standard formats used to train embedding models: matching pairs <code>(q, d+)</code>, triplets with a hard negative <code>(q, d+, d-)</code>, and scored pairs <code>(s1, s2, y)</code>.</figcaption></figure>
 <ul>
 <li><strong>Pairs <code>(q, d+)</code>:</strong> A query <code>q</code> and its matching document <code>d+</code>. This is the standard format used at web scale.</li>
 <li><strong>Triplets <code>(q, d+, d-)</code>:</strong> A query <code>q</code>, its true match <code>d+</code>, and a tricky lookalike trap <code>d-</code>.</li>
@@ -117,7 +117,7 @@ For each token in Negative n: E[token] -= (tug / len(n)) * q        # Push away 
 
 vocab = {&quot;riya&quot;: 0, &quot;spending&quot;: 1, &quot;paid&quot;: 2, &quot;rupees&quot;: 3, &quot;bank&quot;: 4, &quot;muddy&quot;: 5, &quot;river&quot;: 6}  # Give each token a row number
 np.random.seed(12)  # Fix random numbers so you see the exact same start
-E = np.random.randn(len(vocab), 4) * 0.5  # Address Book: 7 tokens, 4 random numbers each
+E = np.random.randn(len(vocab), 4) * 0.5  # Lookup table E: 7 tokens, 4 random numbers each
 
 q_ids = [vocab[&quot;riya&quot;], vocab[&quot;spending&quot;]]  # Row IDs for Query
 p_ids = [vocab[&quot;riya&quot;], vocab[&quot;paid&quot;], vocab[&quot;rupees&quot;], vocab[&quot;bank&quot;]]  # Row IDs for Match (d+)
@@ -129,7 +129,7 @@ def sentence_vec(token_ids, table):  # Look up token rows and average them into 
 lr, tau = 0.1, 0.2  # lr = nudge size; tau = how harshly we punish close traps
 
 for step in range(35):  # Run 35 tug-of-war updates on token table E
-    q, p, n = sentence_vec(q_ids, E), sentence_vec(p_ids, E), sentence_vec(n_ids, E)  # Build sentence pins from E
+    q, p, n = sentence_vec(q_ids, E), sentence_vec(p_ids, E), sentence_vec(n_ids, E)  # Build sentence vectors from E
     sim_pos, sim_neg = float(np.dot(q, p)), float(np.dot(q, n))  # Score closeness to match vs. trap
     exp_pos, exp_neg = np.exp(sim_pos / tau), np.exp(sim_neg / tau)  # Turn raw scores into positive weights
     prob_trap = exp_neg / (exp_pos + exp_neg)  # How fooled (0 to 1) the model is by the trap
@@ -146,10 +146,10 @@ for step in range(35):  # Run 35 tug-of-war updates on token table E
 <li><strong>Distributed row updates (<code>E[...] += ...</code>):</strong> Splits the gradient by token count (<code>len(...)</code>) and pushes it directly into the rows of <code>E</code>, rather than modifying <code>q</code>, <code>p</code>, or <code>n</code> themselves.</li>
 </ul>
 <p>Running those 35 iterations on Riya&#x27;s query produces this training curve:</p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/03_contrastive_training_curve.png" alt="Inside the Contrastive Training Loop (Updating Token Table E)"><figcaption>Left: Contrastive loss drops from <code>1.33</code> to <code>0.01</code> over 35 loops. Right: The river-bank trap starts ahead (<code>+0.28</code> vs. <code>+0.07</code>), then updates to token table <code>E</code> pull the true payment up to <code>+0.51</code> and push the trap down to <code>-0.36</code>.</figcaption></figure>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/03_contrastive_training_curve_v1.png" alt="Inside the Contrastive Training Loop (Updating Token Table E)"><figcaption>Left: Contrastive loss drops from <code>1.33</code> to <code>0.01</code> over 35 loops. Right: The river-bank trap starts ahead (<code>+0.28</code> vs. <code>+0.07</code>), then updates to token table <code>E</code> pull the true payment up to <code>+0.51</code> and push the trap down to <code>-0.36</code>.</figcaption></figure>
 <h3>Inside Matrix <code>E</code>: Step 0 vs. Step 35</h3>
 <p>We can inspect every number in the <code>7 × 4</code> matrix <code>E</code> before training (<code>Step 0</code>) and after 35 updates (<code>Step 35</code>), just like comparing two sheets in Excel:</p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/04_matrix_e_updates.png" alt="Inside Matrix E: Every Cell Before vs. After 35 Loops (Excel View)"><figcaption>Every cell of matrix <code>E</code> before training (<code>Step 0</code>), after 35 loops (<code>Step 35</code>), and the net change (<code>Δ = E35 − E0</code>).</figcaption></figure>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/assets/04_matrix_e_updates_v1.png" alt="Inside Matrix E: Every Cell Before vs. After 35 Loops (Excel View)"><figcaption>Every cell of matrix <code>E</code> before training (<code>Step 0</code>), after 35 loops (<code>Step 35</code>), and the net change (<code>Δ = E35 − E0</code>).</figcaption></figure>
 <p>Three clear patterns show up in that table:</p>
 <ul>
 <li><strong><code>paid</code> and <code>rupees</code> moved in lockstep (<code>+0.19, -0.19, +0.10, -0.24</code>):</strong> Because both appear only inside the true match <code>p</code>, gradient descent gave them identical updates (<code>+q/4</code>).</li>
@@ -169,7 +169,7 @@ for step in range(35):  # Run 35 tug-of-war updates on token table E
 <hr>
 <h2>Build &amp; Learn (≤15 Minutes): Train Embeddings in Colab</h2>
 <p>Watching both the 8-word tug-of-war animation and the <code>7 × 4</code> matrix <code>E</code> update live makes the math much easier to follow. Everything runs in <strong>Google Colab</strong> in under a minute with no GPU or API keys needed.</p>
-<p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/03b_building_embeddings/03b_building_embeddings.ipynb">Open in Google Colab</a></strong></p>
+<p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/03b_building_embeddings/03b_building_embeddings_v1.ipynb">Open in Google Colab</a></strong></p>
 <p>Once the notebook opens, press <strong>Shift + Enter</strong> (or click Play ▶) from top to bottom:</p>
 <ul>
 <li><strong>Step 1: Setup (collapsed):</strong> Hides plotting and Excel-export boilerplate so only the core training code stays visible.</li>
