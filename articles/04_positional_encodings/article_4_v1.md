@@ -32,7 +32,7 @@ X[pos] = E[token_id] + PE[pos]
 Notice we **add** (`+`) the position vector instead of sticking it onto the side as extra columns. Appending extra columns widens every downstream matrix across the whole neural network. Adding keeps the width `d_model` identical while separating identical tokens across seats (`"riya"` drops from `1.00` to `0.84` between Seat 0 and Seat 3).
 
 ![Why Token Order Needs Seat Tags (Positional Encodings)](assets/01_word_order_blindspot.png)
-*Caption: Left: Averaging token embeddings gives `"Riya paid the bank 500 rupees"` and `"The bank paid Riya 500 rupees"` an identical `1.000` score. Right: Keeping all rows as `X = E + PE` separates `"riya"` (`0.84`) and `"bank"` (`0.91`) across their swapped seats without losing word meaning.*
+*Caption: Left: Both sentences contain the exact same 6 words in flipped order. Right: All three comparisons equal `1.00` before `PE`. Even after adding `PE`, averaging (`mean(E + PE)`) stays tied at `1.00`. Keeping token rows separate shifts `'riya'` (`0.84` between Seat 0 and Seat 3) and `'bank'` (`0.91` between Seat 3 and Seat 1) without erasing their meaning.*
 
 ---
 
