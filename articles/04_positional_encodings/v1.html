@@ -64,11 +64,18 @@
 <h2>Why Raw Seat Numbers Break (And Sine Waves Fix It)</h2>
 <p>The first idea most engineers try is adding raw integers <code>0, 1, 2, ...</code> straight onto each embedding row. That fails immediately: word embeddings live roughly near <code>-1</code> to <code>+1</code>, so adding seat <code>500</code> completely drowns out the token&#x27;s meaning.</p>
 <p>Scaling integers down to <code>pos / sentence_length</code> (<code>0.0</code> to <code>1.0</code>) also fails. A step from Seat <code>0</code> to Seat <code>1</code> changes by <code>0.20</code> in a 5-word note, compared to <code>0.002</code> in a 500-word article, leaving step distances inconsistent.</p>
-<p>To give every position a unique, bounded signature with steady relative steps, the original Transformer paper (<em>&quot;Attention Is All You Need&quot;</em>, 2017) borrowed an idea just like a <strong>binary clock</strong>. Fast-moving rightmost bits tell adjacent steps apart, while slower leftmost digits count across larger distances.</p>
-<p>Instead of hard <code>0</code> and <code>1</code> flips, Transformers use smooth pairs of <strong>sine and cosine waves</strong> running at slower speeds across higher dimensions <code>i</code>:</p>
+<p>First, a quick reassurance: <strong>these sine and cosine seat tags are not trained.</strong> Unlike matrix <code>E</code> in Part 3B, the original Transformer paper (<em>&quot;Attention Is All You Need&quot;</em>, 2017) calculates <code>PE</code> directly from one fixed math formula.</p>
+<p>To keep every seat unique without letting numbers blow up, think of a normal <strong>wall clock</strong>. A clock uses three hands moving at different speeds to mark any time uniquely: a fast seconds hand, a medium minute hand, and a slow hour hand.</p>
+<p>Transformers do the exact same thing across the <code>d_model</code> columns of each seat row using pairs of <code>sin</code> and <code>cos</code> waves:</p>
 <pre><code class="language-text">PE(pos, 2i)     = sin( pos / 10000^(2i / d_model) )
 PE(pos, 2i + 1) = cos( pos / 10000^(2i / d_model) )</code></pre>
-<p>Every value stays strictly inside <strong><code>[-1.0, +1.0]</code></strong>, so long prompts never overwhelm token embeddings. Near <code>i = 0</code>, the denominator is <code>1</code>, producing fast waves that distinguish Seat <code>0</code> from Seat <code>1</code>; as <code>i</code> increases toward <code>d_model / 2</code>, the denominator reaches <code>10,000</code> so the wave bends slowly across thousands of tokens.</p>
+<p>Read that formula in three simple pieces:</p>
+<ul>
+<li><strong><code>pos</code> is the seat number (<code>0, 1, 2, ...</code>):</strong> You plug in where the token sits in the sentence.</li>
+<li><strong>Early columns (<code>i</code> near <code>0</code>):</strong> The denominator is close to <code>1</code>, so the wave flips fast like a seconds hand and separates neighboring seats (<code>Seat 0</code> vs. <code>Seat 1</code>).</li>
+<li><strong>Later columns (larger <code>i</code>):</strong> The denominator grows toward <code>10,000</code>, so the wave turns slowly like an hour hand and separates words far apart. Every output stays safely inside <strong><code>[-1.0, +1.0]</code></strong>.</li>
+</ul>
+<p><em>(Do some models train positions? Yes. BERT and GPT-2 learn a position table <code>P</code> alongside <code>E</code>, whereas modern LLMs like Llama and Qwen use <strong>RoPE</strong>, another fixed <code>sin</code>/<code>cos</code> formula that rotates vectors inside attention.)</em></p>
 <figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/assets/02_sine_cosine_waves.png" alt="How Sine &amp; Cosine Act Like Clock Hands for Token Positions"><figcaption>Dimensions <code>0</code>–<code>1</code> cycle every few tokens like a seconds hand, while dimensions <code>24</code>–<code>63</code> change gradually across paragraphs. Every wave stays strictly bounded in <code>[-1, +1]</code>.</figcaption></figure>
 <hr>
 <h2>Inside <code>PE</code> on <code>&quot;Riya paid 500 rupees at the bank.&quot;</code></h2>

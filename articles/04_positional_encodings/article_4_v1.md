@@ -42,16 +42,24 @@ The first idea most engineers try is adding raw integers `0, 1, 2, ...` straight
 
 Scaling integers down to `pos / sentence_length` (`0.0` to `1.0`) also fails. A step from Seat `0` to Seat `1` changes by `0.20` in a 5-word note, compared to `0.002` in a 500-word article, leaving step distances inconsistent.
 
-To give every position a unique, bounded signature with steady relative steps, the original Transformer paper (*"Attention Is All You Need"*, 2017) borrowed an idea just like a **binary clock**. Fast-moving rightmost bits tell adjacent steps apart, while slower leftmost digits count across larger distances.
+First, a quick reassurance: **these sine and cosine seat tags are not trained.** Unlike matrix `E` in Part 3B, the original Transformer paper (*"Attention Is All You Need"*, 2017) calculates `PE` directly from one fixed math formula.
 
-Instead of hard `0` and `1` flips, Transformers use smooth pairs of **sine and cosine waves** running at slower speeds across higher dimensions `i`:
+To keep every seat unique without letting numbers blow up, think of a normal **wall clock**. A clock uses three hands moving at different speeds to mark any time uniquely: a fast seconds hand, a medium minute hand, and a slow hour hand.
+
+Transformers do the exact same thing across the `d_model` columns of each seat row using pairs of `sin` and `cos` waves:
 
 ```text
 PE(pos, 2i)     = sin( pos / 10000^(2i / d_model) )
 PE(pos, 2i + 1) = cos( pos / 10000^(2i / d_model) )
 ```
 
-Every value stays strictly inside **`[-1.0, +1.0]`**, so long prompts never overwhelm token embeddings. Near `i = 0`, the denominator is `1`, producing fast waves that distinguish Seat `0` from Seat `1`; as `i` increases toward `d_model / 2`, the denominator reaches `10,000` so the wave bends slowly across thousands of tokens.
+Read that formula in three simple pieces:
+
+* **`pos` is the seat number (`0, 1, 2, ...`):** You plug in where the token sits in the sentence.
+* **Early columns (`i` near `0`):** The denominator is close to `1`, so the wave flips fast like a seconds hand and separates neighboring seats (`Seat 0` vs. `Seat 1`).
+* **Later columns (larger `i`):** The denominator grows toward `10,000`, so the wave turns slowly like an hour hand and separates words far apart. Every output stays safely inside **`[-1.0, +1.0]`**.
+
+*(Do some models train positions? Yes. BERT and GPT-2 learn a position table `P` alongside `E`, whereas modern LLMs like Llama and Qwen use **RoPE**, another fixed `sin`/`cos` formula that rotates vectors inside attention.)*
 
 ![How Sine & Cosine Act Like Clock Hands for Token Positions](assets/02_sine_cosine_waves.png)
 *Caption: Dimensions `0`–`1` cycle every few tokens like a seconds hand, while dimensions `24`–`63` change gradually across paragraphs. Every wave stays strictly bounded in `[-1, +1]`.*
