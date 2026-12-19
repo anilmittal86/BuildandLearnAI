@@ -37,6 +37,11 @@ ARTICLES = [
         "md": "article_3b.md",
         "part": "Part 3B",
     },
+    {
+        "dir": "articles/04_positional_encodings",
+        "md": "article_4_v1.md",
+        "part": "Part 4",
+    },
 ]
 
 
@@ -65,6 +70,11 @@ ARTICLES_V1 = [
         "dir": "articles/03b_building_embeddings",
         "md": "article_3b_v1.md",
         "part": "Part 3B",
+    },
+    {
+        "dir": "articles/04_positional_encodings",
+        "md": "article_4_v1.md",
+        "part": "Part 4",
     },
 ]
 
