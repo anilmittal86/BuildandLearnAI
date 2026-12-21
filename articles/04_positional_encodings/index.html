@@ -90,40 +90,39 @@ PE(pos, 2i + 1) = cos( pos / 10000^(2i / d_model) )</code></pre>
 <ul>
 <li><strong><code>pos</code> (seat index):</strong> Where the token sits in the sentence (<code>0, 1, 2, ...</code>).</li>
 <li><strong><code>d_model</code> (vector width):</strong> Total number of columns in each token embedding (for example, <code>64</code> columns in our demo = <code>32</code> <code>(sin, cos)</code> pairs).</li>
-<li><strong><code>i</code> (pair index):</strong> Which <code>(sin, cos)</code> clock pair you are filling (<code>0, 1, 2, ..., d_model/2 - 1</code>). Pair <code>i = 0</code> fills columns <strong><code>0</code> and <code>1</code></strong> (<code>2×0</code> and <code>2×0 + 1</code>). Pair <code>i = 1</code> fills columns <strong><code>2</code> and <code>3</code></strong>. Pair <code>i = 31</code> fills the last two columns, <strong><code>62</code> and <code>63</code></strong>.</li>
+<li><strong><code>i</code> (pair index):</strong> Which <code>(sin, cos)</code> wave pair you are filling (<code>0, 1, 2, ..., d_model/2 - 1</code>). Pair <code>i = 0</code> fills columns <strong><code>0</code> and <code>1</code></strong> (<code>2×0</code> and <code>2×0 + 1</code>). Pair <code>i = 1</code> fills columns <strong><code>2</code> and <code>3</code></strong>. Pair <code>i = 31</code> fills the last two columns, <strong><code>62</code> and <code>63</code></strong>.</li>
 <li><strong><code>10000^(2i / d_model)</code> (speed controller):</strong> Dividing <code>pos</code> by a bigger number makes that pair spin slower. At <code>i = 0</code>, <code>10000^0 = 1</code>, so the pair finishes a full loop every <strong><code>2π ≈ 6.3</code> tokens</strong>. At the end (<code>2i ≈ d_model</code>), <code>10000^1 = 10,000</code>, so one full loop takes <strong><code>~62,832</code> tokens</strong>.</li>
 <li><strong>Why <code>10,000</code> specifically?</strong> It is simply a practical constant chosen so the slowest pair wouldn&#x27;t wrap around and repeat during typical 2017 text lengths. There is nothing sacred about <code>10,000</code>: modern long-context LLMs like Llama 3 raise that exact base to <strong><code>500,000</code></strong> for 128K-token prompts.</li>
 </ul>
 <p><em>(Do some models train positions? Yes. BERT and GPT-2 train a learned position table <code>P</code> alongside <code>E</code>. Modern LLMs like Llama and Qwen use <strong>RoPE</strong>, which keeps this same <code>1 / base^(2i/d)</code> fixed wave formula and rotates query/key vectors inside attention.)</em></p>
 <hr>
-<h2>Step 5: Worked Hand Calculation on <code>&quot;Riya paid 500 rupees at the bank.&quot;</code></h2>
-<p>Let&#x27;s plug in real numbers with <strong><code>d_model = 4</code></strong> (<code>2</code> pairs total: <code>i = 0</code> for columns <code>0, 1</code>, and <code>i = 1</code> for columns <code>2, 3</code>). The math simplifies cleanly:</p>
+<h2>Step 5: Worked Calculation Table (<code>d_model = 6</code>, Cell by Cell)</h2>
+<p>Let&#x27;s plug real numbers into the formula using <strong><code>d_model = 6</code></strong> (<code>3</code> pairs: <code>i = 0</code>, <code>1</code>, <code>2</code>) and the first three words of our sentence: <strong><code>&quot;Riya&quot;</code></strong> (<code>pos = 0</code>), <strong><code>&quot;paid&quot;</code></strong> (<code>pos = 1</code>), and <strong><code>&quot;the&quot;</code></strong> (<code>pos = 2</code>).</p>
+<p>Each pair divides <code>pos</code> by a bigger number:</p>
 <ul>
-<li><strong>Pair <code>i = 0</code> (cols <code>0 &amp; 1</code>, fast):</strong> Denominator is <code>10000^(0/4) = 1</code>, so angle <strong><code>a0 = pos / 1</code></strong>.</li>
-<li><strong>Pair <code>i = 1</code> (cols <code>2 &amp; 3</code>, slow):</strong> Denominator is <code>10000^(2/4) = 10000^0.5 = 100</code>, so angle <strong><code>a1 = pos / 100</code></strong>.</li>
+<li><strong>Pair <code>i = 0</code> (<code>dims 0 &amp; 1</code>, fast):</strong> <code>10000^(0/6) = 1</code></li>
+<li><strong>Pair <code>i = 1</code> (<code>dims 2 &amp; 3</code>, medium):</strong> <code>10000^(2/6) ≈ 21.5</code></li>
+<li><strong>Pair <code>i = 2</code> (<code>dims 4 &amp; 5</code>, slow):</strong> <code>10000^(4/6) ≈ 464.2</code></li>
 </ul>
-<p>Here is the exact <code>PE</code> table for GPT-4&#x27;s 11 BPE tokens of <strong>&quot;Riya paid 500 rupees at the bank.&quot;</strong> <em>(angles in radians)</em>:</p>
-<pre><code class="language-text">Token             | Angles (rad)     | PE = [ sin(a0), cos(a0),  sin(a1), cos(a1) ]
-pos= 0  &#x27;R&#x27;       | a0= 0, a1=0.00   | PE = [ +0.000,  +1.000,   +0.000,  +1.000  ]
-pos= 1  &#x27;iya&#x27;     | a0= 1, a1=0.01   | PE = [ +0.841,  +0.540,   +0.010,  +1.000  ]
-pos= 2  &#x27; paid&#x27;   | a0= 2, a1=0.02   | PE = [ +0.909,  -0.416,   +0.020,  +1.000  ]
-...
-pos= 6  &#x27;pees&#x27;    | a0= 6, a1=0.06   | PE = [ -0.279,  +0.960,   +0.060,  +0.998  ]
-...
-pos= 9  &#x27; bank&#x27;   | a0= 9, a1=0.09   | PE = [ +0.412,  -0.911,   +0.090,  +0.996  ]
-pos=10  &#x27;.&#x27;       | a0=10, a1=0.10   | PE = [ -0.544,  -0.839,   +0.100,  +0.995  ]</code></pre>
-<p>Look at <strong><code>pos = 0</code> (<code>&#x27;R&#x27;</code>)</strong> versus <strong><code>pos = 6</code> (<code>&#x27;pees&#x27;</code>)</strong>. Because <code>6</code> radians is close to one full circle (<code>6.28</code>), the fast pair (<code>cols 0 &amp; 1</code>) almost wraps back around (<code>[-0.279, +0.960]</code>). The slow pair (<code>[+0.060, +0.998]</code> vs. <code>[+0.000, +1.000]</code>) keeps those two seats cleanly distinct.</p>
-<p>Finally, adding <code>E</code> and <code>PE</code> element-wise produces the input vectors for <code>&#x27;R&#x27;</code> and <code>&#x27; bank&#x27;</code> <em>(using sample <code>d_model = 4</code> embeddings)</em>:</p>
-<pre><code class="language-text">E[&#x27;R&#x27;]     = [-0.003, +0.523, +0.371, +0.362]
-+ PE[0]    = [+0.000, +1.000, +0.000, +1.000]
-= X[0]     = [-0.003, +1.523, +0.371, +1.362]
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/assets/02b_pe_table_calculation.png" alt="Building the Positional Encoding Table Cell by Cell (d_model = 6)"><figcaption>Top: All 18 cells filled in for <code>&quot;Riya&quot;</code>, <code>&quot;paid&quot;</code>, and <code>&quot;the&quot;</code> (teal = <code>sin</code> on even dims, red = <code>cos</code> on odd dims, rounded to 2 decimals). Bottom: Exact formula substitution for every single <code>(pos, i)</code> pair in radians.</figcaption></figure>
+<p>Read any cell straight from its matching box below the table:</p>
+<ul>
+<li><strong><code>&quot;paid&quot;</code>, <code>dim 0</code> (<code>pos = 1, i = 0</code>):</strong> <code>sin(1 / 1) = sin(1) = +0.841</code> (<code>+0.84</code> in the table).</li>
+<li><strong><code>&quot;the&quot;</code>, <code>dim 3</code> (<code>pos = 2, i = 1</code>):</strong> <code>cos(2 / 21.544) = cos(0.093) = +0.996</code> (<code>+1.00</code> in the table).</li>
+<li><strong>Why <code>pos = 0</code> repeats <code>[0, 1, 0, 1, 0, 1]</code>:</strong> Every fraction has <code>0</code> on top, and <code>sin(0) = 0</code>, <code>cos(0) = 1</code> across all pairs.</li>
+</ul>
+<p>Notice how fast <strong><code>dims 0 &amp; 1</code></strong> swing (<code>cos</code> drops from <code>+1.00</code> to <code>+0.54</code> to <code>-0.42</code> in just two words), while <strong><code>dims 4 &amp; 5</code></strong> barely budge (<code>+0.000</code>, <code>+0.002</code>, <code>+0.004</code>). Early columns separate neighbors; later columns track long distance.</p>
+<p>Finally, adding each token&#x27;s embedding <code>E</code> and seat row <code>PE</code> column by column produces the Transformer input <code>X</code> <em>(sample <code>d_model = 6</code> embeddings rounded to 3 decimals so every column adds up visibly)</em>:</p>
+<pre><code class="language-text">E[&#x27;Riya&#x27;]  = [+0.001, +0.149, -0.137, -0.445, -0.227, -0.496]
++ PE[0]    = [+0.000, +1.000, +0.000, +1.000, +0.000, +1.000]
+= X[0]     = [+0.001, +1.149, -0.137, +0.555, -0.227, +0.504]
 
-E[&#x27; bank&#x27;] = [+0.809, -0.603, -0.313, -0.660]
-+ PE[9]    = [+0.412, -0.911, +0.090, +0.996]
-= X[9]     = [+1.221, -1.514, -0.223, +0.336]</code></pre>
+E[&#x27;paid&#x27;]  = [+0.030, +0.670, -0.246, -0.310, +0.245, +0.178]
++ PE[1]    = [+0.841, +0.540, +0.046, +0.999, +0.002, +1.000]
+= X[1]     = [+0.871, +1.210, -0.200, +0.689, +0.247, +1.178]</code></pre>
 <hr>
 <h2>Step 6: Scaling Up to <code>d_model = 64</code> (And What Columns <code>0, 8, 24, 62</code> Mean)</h2>
-<p>Real models use many more than 4 columns (<code>d_model = 64</code> in our notebook below, giving <code>32</code> <code>(sin, cos)</code> pairs). Rather than squeezing 32 overlapping curves onto one figure, the chart below plots <strong>4 sample pairs</strong> spread across that 64-column row:</p>
+<p>Real models use many more than 6 columns (<code>d_model = 64</code> in our notebook below, giving <code>32</code> <code>(sin, cos)</code> pairs). Rather than squeezing 32 overlapping curves onto one figure, the chart below plots <strong>4 sample pairs</strong> spread across that 64-column row:</p>
 <figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/assets/02_sine_cosine_waves.png" alt="4 Sample Column Pairs Out of 32 (d_model = 64 Columns Total)"><figcaption><code>Cols 0 &amp; 1</code> (<code>i=0</code>), <code>Cols 8 &amp; 9</code> (<code>i=4</code>), <code>Cols 24 &amp; 25</code> (<code>i=12</code>), and <code>Cols 62 &amp; 63</code> (<code>i=31</code>) are four snapshots from the same 64-column row, showing full cycles slow smoothly from <code>~6</code> tokens to <code>~47,117</code> tokens.</figcaption></figure>
 <p>Plotting all 64 columns across all 11 BPE tokens of <em>&quot;Riya paid 500 rupees at the bank.&quot;</em> reveals the full seat-tag pattern and smooth distance decay:</p>
 <figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/assets/03_positional_encoding_heatmap.png" alt="Every Token Seat Gets a Unique Wave Signature With Smooth Distance Decay"><figcaption>Left: Fast alternating waves on the left columns settle into steady bands on the right. Right: Neighboring seats stay similar (<code>P2</code> vs. <code>P3 = 0.97</code>), fading smoothly across distance (<code>P0</code> vs. <code>P10 = 0.66</code>).</figcaption></figure>
@@ -152,12 +151,12 @@ def positional_encoding(seq_len, d_model):  # Build a (seq_len, d_model) table o
 </ul>
 <hr>
 <h2>Build &amp; Learn (≤15 Minutes): Test Positional Encodings in Colab</h2>
-<p>Run the complete design bridge, the <code>d_model = 4</code> hand-math table, and all 4 visuals in <strong>Google Colab</strong> in under a minute with no GPU or API keys needed.</p>
+<p>Run the complete design bridge, the 18-cell <code>d_model = 6</code> calculation table, and all 5 visuals in <strong>Google Colab</strong> in under a minute with no GPU or API keys needed.</p>
 <p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/04_positional_encodings/04_positional_encodings.ipynb">Open in Google Colab</a></strong></p>
 <p>Once the notebook opens, press <strong>Shift + Enter</strong> (or click Play ▶) from top to bottom:</p>
 <ul>
 <li><strong>Step 1: Setup &amp; Helpers (collapsed):</strong> Installs <code>tiktoken</code> and hides chart-drawing boilerplate so only the core logic stays visible.</li>
-<li><strong>Step 2: Build <code>positional_encoding</code>:</strong> Plots the binary-to-circle bridge, prints the exact <code>d_model = 4</code> hand-math rows, and draws the 4 sample column pairs for <code>d_model = 64</code>.</li>
+<li><strong>Step 2: Build <code>positional_encoding</code>:</strong> Plots the binary-to-circle bridge, prints and renders the full <code>d_model = 6</code> 18-cell calculation table, and draws the 4 sample column pairs for <code>d_model = 64</code>.</li>
 <li><strong>Step 3: Test Swapped Sentences:</strong> Shows <code>mean(E + PE)</code> staying tied at <code>1.00</code> while individual seats diverge (<code>0.84</code> for <code>riya</code>, <code>0.91</code> for <code>bank</code>).</li>
 <li><strong>Step 4: Apply <code>PE</code> to Riya&#x27;s 11 BPE Tokens:</strong> Draws the <code>11 × 64</code> wave grid and smooth distance-decay similarity matrix.</li>
 <li><strong>Step 5: Build Final Matrix <code>X = E + PE</code>:</strong> Visualizes element-wise addition preserving <code>d_model = 64</code>.</li>

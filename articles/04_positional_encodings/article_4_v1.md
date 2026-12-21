@@ -80,7 +80,7 @@ Here is what every single symbol means:
 
 * **`pos` (seat index):** Where the token sits in the sentence (`0, 1, 2, ...`).
 * **`d_model` (vector width):** Total number of columns in each token embedding (for example, `64` columns in our demo = `32` `(sin, cos)` pairs).
-* **`i` (pair index):** Which `(sin, cos)` clock pair you are filling (`0, 1, 2, ..., d_model/2 - 1`). Pair `i = 0` fills columns **`0` and `1`** (`2×0` and `2×0 + 1`). Pair `i = 1` fills columns **`2` and `3`**. Pair `i = 31` fills the last two columns, **`62` and `63`**.
+* **`i` (pair index):** Which `(sin, cos)` wave pair you are filling (`0, 1, 2, ..., d_model/2 - 1`). Pair `i = 0` fills columns **`0` and `1`** (`2×0` and `2×0 + 1`). Pair `i = 1` fills columns **`2` and `3`**. Pair `i = 31` fills the last two columns, **`62` and `63`**.
 * **`10000^(2i / d_model)` (speed controller):** Dividing `pos` by a bigger number makes that pair spin slower. At `i = 0`, `10000^0 = 1`, so the pair finishes a full loop every **`2π ≈ 6.3` tokens**. At the end (`2i ≈ d_model`), `10000^1 = 10,000`, so one full loop takes **`~62,832` tokens**.
 * **Why `10,000` specifically?** It is simply a practical constant chosen so the slowest pair wouldn't wrap around and repeat during typical 2017 text lengths. There is nothing sacred about `10,000`: modern long-context LLMs like Llama 3 raise that exact base to **`500,000`** for 128K-token prompts.
 
@@ -88,46 +88,44 @@ Here is what every single symbol means:
 
 ---
 
-## Step 5: Worked Hand Calculation on `"Riya paid 500 rupees at the bank."`
+## Step 5: Worked Calculation Table (`d_model = 6`, Cell by Cell)
 
-Let's plug in real numbers with **`d_model = 4`** (`2` pairs total: `i = 0` for columns `0, 1`, and `i = 1` for columns `2, 3`). The math simplifies cleanly:
+Let's plug real numbers into the formula using **`d_model = 6`** (`3` pairs: `i = 0`, `1`, `2`) and the first three words of our sentence: **`"Riya"`** (`pos = 0`), **`"paid"`** (`pos = 1`), and **`"the"`** (`pos = 2`).
 
-* **Pair `i = 0` (cols `0 & 1`, fast):** Denominator is `10000^(0/4) = 1`, so angle **`a0 = pos / 1`**.
-* **Pair `i = 1` (cols `2 & 3`, slow):** Denominator is `10000^(2/4) = 10000^0.5 = 100`, so angle **`a1 = pos / 100`**.
+Each pair divides `pos` by a bigger number:
 
-Here is the exact `PE` table for GPT-4's 11 BPE tokens of **"Riya paid 500 rupees at the bank."** *(angles in radians)*:
+* **Pair `i = 0` (`dims 0 & 1`, fast):** `10000^(0/6) = 1`
+* **Pair `i = 1` (`dims 2 & 3`, medium):** `10000^(2/6) ≈ 21.5`
+* **Pair `i = 2` (`dims 4 & 5`, slow):** `10000^(4/6) ≈ 464.2`
 
-```text
-Token             | Angles (rad)     | PE = [ sin(a0), cos(a0),  sin(a1), cos(a1) ]
-pos= 0  'R'       | a0= 0, a1=0.00   | PE = [ +0.000,  +1.000,   +0.000,  +1.000  ]
-pos= 1  'iya'     | a0= 1, a1=0.01   | PE = [ +0.841,  +0.540,   +0.010,  +1.000  ]
-pos= 2  ' paid'   | a0= 2, a1=0.02   | PE = [ +0.909,  -0.416,   +0.020,  +1.000  ]
-...
-pos= 6  'pees'    | a0= 6, a1=0.06   | PE = [ -0.279,  +0.960,   +0.060,  +0.998  ]
-...
-pos= 9  ' bank'   | a0= 9, a1=0.09   | PE = [ +0.412,  -0.911,   +0.090,  +0.996  ]
-pos=10  '.'       | a0=10, a1=0.10   | PE = [ -0.544,  -0.839,   +0.100,  +0.995  ]
-```
+![Building the Positional Encoding Table Cell by Cell (d_model = 6)](assets/02b_pe_table_calculation.png)
+*Caption: Top: All 18 cells filled in for `"Riya"`, `"paid"`, and `"the"` (teal = `sin` on even dims, red = `cos` on odd dims, rounded to 2 decimals). Bottom: Exact formula substitution for every single `(pos, i)` pair in radians.*
 
-Look at **`pos = 0` (`'R'`)** versus **`pos = 6` (`'pees'`)**. Because `6` radians is close to one full circle (`6.28`), the fast pair (`cols 0 & 1`) almost wraps back around (`[-0.279, +0.960]`). The slow pair (`[+0.060, +0.998]` vs. `[+0.000, +1.000]`) keeps those two seats cleanly distinct.
+Read any cell straight from its matching box below the table:
 
-Finally, adding `E` and `PE` element-wise produces the input vectors for `'R'` and `' bank'` *(using sample `d_model = 4` embeddings)*:
+* **`"paid"`, `dim 0` (`pos = 1, i = 0`):** `sin(1 / 1) = sin(1) = +0.841` (`+0.84` in the table).
+* **`"the"`, `dim 3` (`pos = 2, i = 1`):** `cos(2 / 21.544) = cos(0.093) = +0.996` (`+1.00` in the table).
+* **Why `pos = 0` repeats `[0, 1, 0, 1, 0, 1]`:** Every fraction has `0` on top, and `sin(0) = 0`, `cos(0) = 1` across all pairs.
+
+Notice how fast **`dims 0 & 1`** swing (`cos` drops from `+1.00` to `+0.54` to `-0.42` in just two words), while **`dims 4 & 5`** barely budge (`+0.000`, `+0.002`, `+0.004`). Early columns separate neighbors; later columns track long distance.
+
+Finally, adding each token's embedding `E` and seat row `PE` column by column produces the Transformer input `X` *(sample `d_model = 6` embeddings rounded to 3 decimals so every column adds up visibly)*:
 
 ```text
-E['R']     = [-0.003, +0.523, +0.371, +0.362]
-+ PE[0]    = [+0.000, +1.000, +0.000, +1.000]
-= X[0]     = [-0.003, +1.523, +0.371, +1.362]
+E['Riya']  = [+0.001, +0.149, -0.137, -0.445, -0.227, -0.496]
++ PE[0]    = [+0.000, +1.000, +0.000, +1.000, +0.000, +1.000]
+= X[0]     = [+0.001, +1.149, -0.137, +0.555, -0.227, +0.504]
 
-E[' bank'] = [+0.809, -0.603, -0.313, -0.660]
-+ PE[9]    = [+0.412, -0.911, +0.090, +0.996]
-= X[9]     = [+1.221, -1.514, -0.223, +0.336]
+E['paid']  = [+0.030, +0.670, -0.246, -0.310, +0.245, +0.178]
++ PE[1]    = [+0.841, +0.540, +0.046, +0.999, +0.002, +1.000]
+= X[1]     = [+0.871, +1.210, -0.200, +0.689, +0.247, +1.178]
 ```
 
 ---
 
 ## Step 6: Scaling Up to `d_model = 64` (And What Columns `0, 8, 24, 62` Mean)
 
-Real models use many more than 4 columns (`d_model = 64` in our notebook below, giving `32` `(sin, cos)` pairs). Rather than squeezing 32 overlapping curves onto one figure, the chart below plots **4 sample pairs** spread across that 64-column row:
+Real models use many more than 6 columns (`d_model = 64` in our notebook below, giving `32` `(sin, cos)` pairs). Rather than squeezing 32 overlapping curves onto one figure, the chart below plots **4 sample pairs** spread across that 64-column row:
 
 ![4 Sample Column Pairs Out of 32 (d_model = 64 Columns Total)](assets/02_sine_cosine_waves.png)
 *Caption: `Cols 0 & 1` (`i=0`), `Cols 8 & 9` (`i=4`), `Cols 24 & 25` (`i=12`), and `Cols 62 & 63` (`i=31`) are four snapshots from the same 64-column row, showing full cycles slow smoothly from `~6` tokens to `~47,117` tokens.*
@@ -173,14 +171,14 @@ def positional_encoding(seq_len, d_model):  # Build a (seq_len, d_model) table o
 
 ## Build & Learn (≤15 Minutes): Test Positional Encodings in Colab
 
-Run the complete design bridge, the `d_model = 4` hand-math table, and all 4 visuals in **Google Colab** in under a minute with no GPU or API keys needed.
+Run the complete design bridge, the 18-cell `d_model = 6` calculation table, and all 5 visuals in **Google Colab** in under a minute with no GPU or API keys needed.
 
 👉 **[Open in Google Colab](https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/04_positional_encodings/04_positional_encodings.ipynb)**
 
 Once the notebook opens, press **Shift + Enter** (or click Play ▶) from top to bottom:
 
 * **Step 1: Setup & Helpers (collapsed):** Installs `tiktoken` and hides chart-drawing boilerplate so only the core logic stays visible.
-* **Step 2: Build `positional_encoding`:** Plots the binary-to-circle bridge, prints the exact `d_model = 4` hand-math rows, and draws the 4 sample column pairs for `d_model = 64`.
+* **Step 2: Build `positional_encoding`:** Plots the binary-to-circle bridge, prints and renders the full `d_model = 6` 18-cell calculation table, and draws the 4 sample column pairs for `d_model = 64`.
 * **Step 3: Test Swapped Sentences:** Shows `mean(E + PE)` staying tied at `1.00` while individual seats diverge (`0.84` for `riya`, `0.91` for `bank`).
 * **Step 4: Apply `PE` to Riya's 11 BPE Tokens:** Draws the `11 × 64` wave grid and smooth distance-decay similarity matrix.
 * **Step 5: Build Final Matrix `X = E + PE`:** Visualizes element-wise addition preserving `d_model = 64`.
