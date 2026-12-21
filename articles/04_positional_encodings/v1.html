@@ -99,18 +99,19 @@ PE(pos, 2i + 1) = cos( pos / 10000^(2i / d_model) )</code></pre>
 <h2>Step 5: Worked Hand Calculation on <code>&quot;Riya paid 500 rupees at the bank.&quot;</code></h2>
 <p>Let&#x27;s plug in real numbers with <strong><code>d_model = 4</code></strong> (<code>2</code> pairs total: <code>i = 0</code> for columns <code>0, 1</code>, and <code>i = 1</code> for columns <code>2, 3</code>). The math simplifies cleanly:</p>
 <ul>
-<li><strong>Pair <code>i = 0</code> (cols <code>0 &amp; 1</code>, fast):</strong> Denominator is <code>10000^(0/4) = 1</code>, so angle = <strong><code>pos / 1</code></strong>.</li>
-<li><strong>Pair <code>i = 1</code> (cols <code>2 &amp; 3</code>, slow):</strong> Denominator is <code>10000^(2/4) = 10000^0.5 = 100</code>, so angle = <strong><code>pos / 100</code></strong>.</li>
+<li><strong>Pair <code>i = 0</code> (cols <code>0 &amp; 1</code>, fast):</strong> Denominator is <code>10000^(0/4) = 1</code>, so angle <strong><code>a0 = pos / 1</code></strong>.</li>
+<li><strong>Pair <code>i = 1</code> (cols <code>2 &amp; 3</code>, slow):</strong> Denominator is <code>10000^(2/4) = 10000^0.5 = 100</code>, so angle <strong><code>a1 = pos / 100</code></strong>.</li>
 </ul>
 <p>Here is the exact <code>PE</code> table for GPT-4&#x27;s 11 BPE tokens of <strong>&quot;Riya paid 500 rupees at the bank.&quot;</strong> <em>(angles in radians)</em>:</p>
-<pre><code class="language-text">pos= 0  &#x27;R&#x27;     | a0= 0, a1=0.00 | PE = [ +0.000, +1.000,  +0.000, +1.000 ]
-pos= 1  &#x27;iya&#x27;   | a0= 1, a1=0.01 | PE = [ +0.841, +0.540,  +0.010, +1.000 ]
-pos= 2  &#x27; paid&#x27; | a0= 2, a1=0.02 | PE = [ +0.909, -0.416,  +0.020, +1.000 ]
+<pre><code class="language-text">Token             | Angles (rad)     | PE = [ sin(a0), cos(a0),  sin(a1), cos(a1) ]
+pos= 0  &#x27;R&#x27;       | a0= 0, a1=0.00   | PE = [ +0.000,  +1.000,   +0.000,  +1.000  ]
+pos= 1  &#x27;iya&#x27;     | a0= 1, a1=0.01   | PE = [ +0.841,  +0.540,   +0.010,  +1.000  ]
+pos= 2  &#x27; paid&#x27;   | a0= 2, a1=0.02   | PE = [ +0.909,  -0.416,   +0.020,  +1.000  ]
 ...
-pos= 6  &#x27;pees&#x27;  | a0= 6, a1=0.06 | PE = [ -0.279, +0.960,  +0.060, +0.998 ]
+pos= 6  &#x27;pees&#x27;    | a0= 6, a1=0.06   | PE = [ -0.279,  +0.960,   +0.060,  +0.998  ]
 ...
-pos= 9  &#x27; bank&#x27; | a0= 9, a1=0.09 | PE = [ +0.412, -0.911,  +0.090, +0.996 ]
-pos=10  &#x27;.&#x27;     | a0=10, a1=0.10 | PE = [ -0.544, -0.839,  +0.100, +0.995 ]</code></pre>
+pos= 9  &#x27; bank&#x27;   | a0= 9, a1=0.09   | PE = [ +0.412,  -0.911,   +0.090,  +0.996  ]
+pos=10  &#x27;.&#x27;       | a0=10, a1=0.10   | PE = [ -0.544,  -0.839,   +0.100,  +0.995  ]</code></pre>
 <p>Look at <strong><code>pos = 0</code> (<code>&#x27;R&#x27;</code>)</strong> versus <strong><code>pos = 6</code> (<code>&#x27;pees&#x27;</code>)</strong>. Because <code>6</code> radians is close to one full circle (<code>6.28</code>), the fast pair (<code>cols 0 &amp; 1</code>) almost wraps back around (<code>[-0.279, +0.960]</code>). The slow pair (<code>[+0.060, +0.998]</code> vs. <code>[+0.000, +1.000]</code>) keeps those two seats cleanly distinct.</p>
 <p>Finally, adding <code>E</code> and <code>PE</code> element-wise produces the input vectors for <code>&#x27;R&#x27;</code> and <code>&#x27; bank&#x27;</code> <em>(using sample <code>d_model = 4</code> embeddings)</em>:</p>
 <pre><code class="language-text">E[&#x27;R&#x27;]     = [-0.003, +0.523, +0.371, +0.362]

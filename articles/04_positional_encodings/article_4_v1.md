@@ -92,20 +92,21 @@ Here is what every single symbol means:
 
 Let's plug in real numbers with **`d_model = 4`** (`2` pairs total: `i = 0` for columns `0, 1`, and `i = 1` for columns `2, 3`). The math simplifies cleanly:
 
-* **Pair `i = 0` (cols `0 & 1`, fast):** Denominator is `10000^(0/4) = 1`, so angle = **`pos / 1`**.
-* **Pair `i = 1` (cols `2 & 3`, slow):** Denominator is `10000^(2/4) = 10000^0.5 = 100`, so angle = **`pos / 100`**.
+* **Pair `i = 0` (cols `0 & 1`, fast):** Denominator is `10000^(0/4) = 1`, so angle **`a0 = pos / 1`**.
+* **Pair `i = 1` (cols `2 & 3`, slow):** Denominator is `10000^(2/4) = 10000^0.5 = 100`, so angle **`a1 = pos / 100`**.
 
 Here is the exact `PE` table for GPT-4's 11 BPE tokens of **"Riya paid 500 rupees at the bank."** *(angles in radians)*:
 
 ```text
-pos= 0  'R'     | a0= 0, a1=0.00 | PE = [ +0.000, +1.000,  +0.000, +1.000 ]
-pos= 1  'iya'   | a0= 1, a1=0.01 | PE = [ +0.841, +0.540,  +0.010, +1.000 ]
-pos= 2  ' paid' | a0= 2, a1=0.02 | PE = [ +0.909, -0.416,  +0.020, +1.000 ]
+Token             | Angles (rad)     | PE = [ sin(a0), cos(a0),  sin(a1), cos(a1) ]
+pos= 0  'R'       | a0= 0, a1=0.00   | PE = [ +0.000,  +1.000,   +0.000,  +1.000  ]
+pos= 1  'iya'     | a0= 1, a1=0.01   | PE = [ +0.841,  +0.540,   +0.010,  +1.000  ]
+pos= 2  ' paid'   | a0= 2, a1=0.02   | PE = [ +0.909,  -0.416,   +0.020,  +1.000  ]
 ...
-pos= 6  'pees'  | a0= 6, a1=0.06 | PE = [ -0.279, +0.960,  +0.060, +0.998 ]
+pos= 6  'pees'    | a0= 6, a1=0.06   | PE = [ -0.279,  +0.960,   +0.060,  +0.998  ]
 ...
-pos= 9  ' bank' | a0= 9, a1=0.09 | PE = [ +0.412, -0.911,  +0.090, +0.996 ]
-pos=10  '.'     | a0=10, a1=0.10 | PE = [ -0.544, -0.839,  +0.100, +0.995 ]
+pos= 9  ' bank'   | a0= 9, a1=0.09   | PE = [ +0.412,  -0.911,   +0.090,  +0.996  ]
+pos=10  '.'       | a0=10, a1=0.10   | PE = [ -0.544,  -0.839,   +0.100,  +0.995  ]
 ```
 
 Look at **`pos = 0` (`'R'`)** versus **`pos = 6` (`'pees'`)**. Because `6` radians is close to one full circle (`6.28`), the fast pair (`cols 0 & 1`) almost wraps back around (`[-0.279, +0.960]`). The slow pair (`[+0.060, +0.998]` vs. `[+0.000, +1.000]`) keeps those two seats cleanly distinct.
