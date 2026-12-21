@@ -11,12 +11,12 @@ Look at two everyday sentences containing the word **`bank`**:
 * **Sentence A:** `"Riya paid 500 rupees at bank."` *(a bank branch)*
 * **Sentence B:** `"Riya sat by muddy river bank."` *(a riverbank)*
 
-Look up `E['bank']` in the embedding table, and you get the **exact same vector** in both sentences (`cosine similarity = 1.00`). Adding `PE` only tells the model *where* `bank` sits, not what the surrounding words mean.
+In both sentences, looking up **`bank`** in the embedding table `E` pulls the **exact same row of numbers**. Even after adding `PE`, the model only knows *where* `bank` sits, not whether it means a bank branch or a riverbank.
 
 To separate a money bank from a river bank, tokens need a way to read each other. Look below at what happens when **Attention** lets `bank` scan its neighbors:
 
 ![Same Static Vector for "bank" In — Two Different Meanings Out](assets/01_same_bank_problem.png)
-*Caption: Left: Both sentences start with the exact same static `E['bank']` vector (`Money = 1.00, Water = 1.00`, similarity `1.00`). Middle & Right: After one layer of attention, Sentence A shifts `bank` to Money (`1.33`), while Sentence B shifts it to Water (`1.13`), dropping cosine similarity to `0.441`.*
+*Caption: Left: Both sentences start with the exact same static `E['bank']` vector (`Money = 1.00, Water = 1.00`), so `bank` in A and `bank` in B have cosine similarity `1.00`. Middle & Right: After one layer of attention, Sentence A shifts `bank` to Money (`1.33`), while Sentence B shifts it to Water (`1.13`), dropping similarity between the two `bank` vectors to `0.441`.*
 
 ---
 
@@ -122,7 +122,7 @@ Below are the complete `6 × 6` attention grids for both sentences, where each r
 Now compare the **same** `bank` row before and after that single attention step across all four features, alongside how far apart the two meanings moved:
 
 ![One Attention Step Turns One Static Row Into Two Distinct Meanings](assets/04_before_vs_after_similarity.png)
-*Caption: Left: Static `bank` (gray) starts balanced at `1.00` Money and `1.00` Water, then splits sharply in Sentence A (teal) versus Sentence B (blue). Right: Cosine similarity drops from `1.00` to `0.44` in just one layer (real LLMs stack 12 to 96 layers).*
+*Caption: Left: Static `bank` (gray) starts balanced at `1.00` Money and `1.00` Water, then splits sharply in Sentence A (teal) versus Sentence B (blue). Right: Cosine similarity between Sentence A's `bank` and Sentence B's `bank` drops from `1.00` to `0.44` in just one layer (real LLMs stack 12 to 96 layers).*
 
 ---
 
