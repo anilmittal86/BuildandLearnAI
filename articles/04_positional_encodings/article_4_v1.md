@@ -23,16 +23,21 @@ Think of an unreserved Indian railway coach. You know all 72 passengers holding 
 
 Now stamp a reserved **seat number** (`Seat 0`, `Seat 1`, `Seat 2`, ...) on every ticket. Even when we inspect tokens later in any order, every token carries its exact position in the sentence.
 
-In a Transformer, every token's embedding row has a fixed width called **`d_model`** (the total number of columns, or dimensions, in each vector: `384` in MiniLM, `512` in the 2017 Transformer paper, `64` in our demo). We create a **positional encoding** row `PE[pos]` of that exact same width and **add** it to the token's embedding:
+In a Transformer, every token's embedding row has a fixed width called **`d_model`** (columns per vector: `384` in MiniLM, `512` in the 2017 Transformer paper, `64` in our demo). We build a **positional encoding** row `PE[pos]` of that same width and add it directly:
 
 ```text
 X[pos] = E[token_id] + PE[pos]
 ```
 
-Adding keeps `d_model` unchanged instead of appending extra columns that would widen every matrix downstream. It also keeps the word recognizable while giving each seat a distinct signature.
+Adding keeps `d_model` unchanged instead of appending extra columns that would widen every matrix downstream.
+
+Now test `X = E + PE` on our two flipped sentences (`Sentence A` vs. `Sentence B`) below:
+
+* **Left panel (without seat tags):** Both sentences hold the exact same 6 token rows, so `mean(E)` ties at **`1.000`**.
+* **Right panel (after adding `PE`):** Averaging (`mean(E + PE)`) **still** ties at **`1.00`**, because addition ignores order. Keeping each row separate shifts `'riya'` to **`0.84`** (Seat `0` vs. `3`) and `'bank'` to **`0.91`** (Seat `3` vs. `1`).
 
 ![Why Token Order Needs Seat Tags (Positional Encodings)](assets/01_word_order_blindspot.png)
-*Caption: Left: Both sentences contain the exact same 6 words in flipped order. Right: All three comparisons equal `1.00` before `PE`. Even after adding `PE`, averaging (`mean(E + PE)`) stays tied at `1.00`. Keeping rows separate shifts `'riya'` (`0.84`) and `'bank'` (`0.91`) by seat.*
+*Caption: Left: Sentence A and Sentence B share the same 6 words in flipped order, tying at `mean(E) = 1.000`. Right: All 3 comparisons were `1.00` before `PE`; adding `PE` still leaves the average tied at `1.00`, but separates individual rows (`'riya' = 0.84`, `'bank' = 0.91`) by seat.*
 
 ---
 
