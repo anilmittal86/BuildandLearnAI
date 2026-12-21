@@ -44,88 +44,130 @@
 <p class="kicker"><strong>BUILD AND LEARN AI · PART 4</strong></p>
 <h1>Article 4: Positional Encodings (How Models Track Word Order)</h1>
 <p><em>Part 4 of Build and Learn AI — you can read this on its own, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
-<p>In <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/">Part 3B</a>, we trained a token embedding table <code>E</code> and formed sentence vectors by averaging token rows (<code>table[token_ids].mean(axis=0)</code>). That worked well enough for clustering topics, until you swap the order of two words.</p>
+<p>In <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/03b_building_embeddings/">Part 3B</a>, we trained a token embedding table <code>E</code> and averaged token vectors to represent a sentence (<code>table[token_ids].mean(axis=0)</code>). That worked well for grouping topics, until you swap the order of two words.</p>
 <p>Compare these two sentences sharing the exact same six tokens:</p>
 <ul>
 <li><strong>Sentence A:</strong> <code>&quot;Riya paid the bank 500 rupees.&quot;</code> <em>(Riya lost money)</em></li>
 <li><strong>Sentence B:</strong> <code>&quot;The bank paid Riya 500 rupees.&quot;</code> <em>(Riya received money)</em></li>
 </ul>
-<p>Take the average of <code>E</code> across either sentence, and both produce a cosine similarity of <strong><code>1.000</code></strong>. Even if you keep all six token rows in a matrix instead of averaging them, an unordered lookup still gives <code>riya</code> at Seat 0 and <code>riya</code> at Seat 3 the exact same vector.</p>
+<p>Average <code>E</code> across either sentence, and both produce a cosine similarity of <strong><code>1.000</code></strong>. Even if you keep all six token rows separate instead of averaging them, an unordered lookup still gives <code>riya</code> at Seat <code>0</code> and <code>riya</code> at Seat <code>3</code> the exact same vector.</p>
 <p>Without a signal recording where each token sat, downstream layers have zero clue who paid whom.</p>
 <hr>
-<h2>Train Seat Numbers: Why We Add Position Instead of Extra Columns</h2>
-<p>Think of an unreserved Indian railway coach. You know all 72 passengers holding valid ticket IDs are inside, yet once people start moving around, nobody knows who boarded first or sits beside whom.</p>
-<p>Now print a reserved <strong>seat number</strong> (<code>S0</code>, <code>S1</code>, <code>S2</code>, ...) on every ticket. Even if passengers shuffle seats or you compare them across coaches, every passenger carries an exact tag showing where they sit in sequence.</p>
-<p>Transformers solve word order the exact same way using <strong>Positional Encodings (<code>PE</code>)</strong>. For each seat index <code>pos</code>, we look up or compute a fixed-length vector <code>PE[pos]</code> and add it directly onto that token&#x27;s embedding:</p>
+<h2>Step 1: Stamp Seat Numbers Onto Every Token (<code>X = E + PE</code>)</h2>
+<p>Think of an unreserved Indian railway coach. You know all 72 passengers holding valid tickets are inside, yet once everyone moves around, nothing records who boarded first or sits beside whom.</p>
+<p>Now stamp a reserved <strong>seat number</strong> (<code>Seat 0</code>, <code>Seat 1</code>, <code>Seat 2</code>, ...) on every ticket. Even when we inspect tokens later in any order, every token carries its exact position in the sentence.</p>
+<p>In a Transformer, every token&#x27;s embedding row has a fixed width called <strong><code>d_model</code></strong> (the total number of columns, or dimensions, in each vector: <code>384</code> in MiniLM, <code>512</code> in the 2017 Transformer paper, <code>64</code> in our demo). We create a <strong>positional encoding</strong> row <code>PE[pos]</code> of that exact same width and <strong>add</strong> it to the token&#x27;s embedding:</p>
 <pre><code class="language-text">X[pos] = E[token_id] + PE[pos]</code></pre>
-<p>Notice we <strong>add</strong> (<code>+</code>) the position vector instead of sticking it onto the side as extra columns. Appending extra columns widens every downstream matrix across the whole neural network. Adding keeps the width <code>d_model</code> identical while separating identical tokens across seats (<code>&quot;riya&quot;</code> drops from <code>1.00</code> to <code>0.84</code> between Seat 0 and Seat 3).</p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/assets/01_word_order_blindspot.png" alt="Why Token Order Needs Seat Tags (Positional Encodings)"><figcaption>Left: Both sentences contain the exact same 6 words in flipped order. Right: All three comparisons equal <code>1.00</code> before <code>PE</code>. Even after adding <code>PE</code>, averaging (<code>mean(E + PE)</code>) stays tied at <code>1.00</code>. Keeping token rows separate shifts <code>&#x27;riya&#x27;</code> (<code>0.84</code> between Seat 0 and Seat 3) and <code>&#x27;bank&#x27;</code> (<code>0.91</code> between Seat 3 and Seat 1) without erasing their meaning.</figcaption></figure>
+<p>Adding keeps <code>d_model</code> unchanged instead of appending extra columns that would widen every matrix downstream. It also keeps the word recognizable while giving each seat a distinct signature.</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/assets/01_word_order_blindspot.png" alt="Why Token Order Needs Seat Tags (Positional Encodings)"><figcaption>Left: Both sentences contain the exact same 6 words in flipped order. Right: All three comparisons equal <code>1.00</code> before <code>PE</code>. Even after adding <code>PE</code>, averaging (<code>mean(E + PE)</code>) stays tied at <code>1.00</code>. Keeping rows separate shifts <code>&#x27;riya&#x27;</code> (<code>0.84</code>) and <code>&#x27;bank&#x27;</code> (<code>0.91</code>) by seat.</figcaption></figure>
 <hr>
-<h2>Why Raw Seat Numbers Break (And Sine Waves Fix It)</h2>
-<p>The first idea most engineers try is adding raw integers <code>0, 1, 2, ...</code> straight onto each embedding row. That fails immediately: word embeddings live roughly near <code>-1</code> to <code>+1</code>, so adding seat <code>500</code> completely drowns out the token&#x27;s meaning.</p>
-<p>Scaling integers down to <code>pos / sentence_length</code> (<code>0.0</code> to <code>1.0</code>) also fails. A step from Seat <code>0</code> to Seat <code>1</code> changes by <code>0.20</code> in a 5-word note, compared to <code>0.002</code> in a 500-word article, leaving step distances inconsistent.</p>
-<p>First, a quick reassurance: <strong>these sine and cosine seat tags are not trained.</strong> Unlike matrix <code>E</code> in Part 3B, the original Transformer paper (<em>&quot;Attention Is All You Need&quot;</em>, 2017) calculates <code>PE</code> directly from one fixed math formula.</p>
-<p>To keep every seat unique without letting numbers blow up, think of a normal <strong>wall clock</strong>. A clock uses three hands moving at different speeds to mark any time uniquely: a fast seconds hand, a medium minute hand, and a slow hour hand.</p>
-<p>Transformers do the exact same thing across the <code>d_model</code> columns of each seat row using pairs of <code>sin</code> and <code>cos</code> waves:</p>
+<h2>Step 2: How Would an Engineer Design <code>PE[pos]</code> From Scratch?</h2>
+<p>Before looking at any formula, write down three requirements for every seat row <code>PE[pos]</code>:</p>
+<ol>
+<li><strong>Unique:</strong> Seat <code>0</code>, Seat <code>1</code>, ..., Seat <code>1,000</code> must never share the same row.</li>
+<li><strong>Small numbers:</strong> Every value should stay roughly inside <code>[-1, +1]</code>, so adding <code>PE</code> doesn&#x27;t drown out word meaning <code>E</code>.</li>
+<li><strong>Consistent step size:</strong> Moving from Seat <code>2</code> to Seat <code>3</code> should behave the same in a 6-word note as in a 600-word article.</li>
+</ol>
+<p>Here is how three natural whiteboard ideas fail (and lead straight to the real solution):</p>
+<ul>
+<li><strong>Idea 1 — Add raw integers (<code>0, 1, 2, ..., 500</code>):</strong> Breaks rule #2. Word embeddings sit near <code>-1</code> to <code>+1</code>, so adding <code>500</code> completely buries the word&#x27;s meaning.</li>
+<li><strong>Idea 2 — Divide by sentence length (<code>pos / length</code>, from <code>0.0</code> to <code>1.0</code>):</strong> Breaks rule #3. One word step equals <code>0.20</code> in a 5-word note, compared to <code>0.002</code> in a 500-word article.</li>
+<li><strong>Idea 3 — Binary counting (<code>000, 001, 010, 011, ...</code>):</strong> Passes all three rules! Look at the left panel below: the rightmost bit flips <strong>every seat</strong>, the middle bit flips <strong>every 2 seats</strong>, and the leftmost bit flips <strong>every 4 seats</strong>.</li>
+</ul>
+<p>Now you can see why some columns <em>must</em> move fast and others <em>must</em> move slow. If every column moved fast, rows would repeat after just a few tokens. If every column moved slowly, Seat <code>0</code> and Seat <code>1</code> would look almost identical.</p>
+<hr>
+<h2>Step 3: Why Engineers Replaced Hard <code>0/1</code> Flips With <code>sin</code> and <code>cos</code></h2>
+<p>Binary counting works conceptually, yet hard jumps from <code>0</code> to <code>1</code> aren&#x27;t smooth and waste the continuous numbers sitting between <code>-1</code> and <code>+1</code>. Engineers asked: <em>what smooth math function oscillates forever inside <code>[-1, +1]</code>?</em></p>
+<p>That is where <strong><code>sin</code> and <code>cos</code></strong> enter. Picture a point moving around a circle of radius <code>1</code> as its angle grows: <strong><code>cos(angle)</code></strong> tracks its horizontal left/right position (<code>+1</code> to <code>-1</code>), and <strong><code>sin(angle)</code></strong> tracks its vertical height (<code>-1</code> to <code>+1</code>).</p>
+<p>Why use <strong>both</strong> <code>sin</code> and <code>cos</code> instead of just <code>sin</code> alone? Knowing only a point&#x27;s height (<code>sin = +0.84</code>) leaves two spots on the circle ambiguous (left half vs. right half). Pairing both <code>(sin, cos)</code> marks one exact spot on the circle and turns shifting <code>+k</code> seats forward into a clean fixed-angle rotation.</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/assets/02a_binary_to_circle_bridge.png" alt="How Engineers Designed Positional Encodings: From Binary Bits to sin &amp; cos"><figcaption>Left: Binary counting naturally pairs fast-flipping columns (separating neighbors) with slow columns (separating distant seats). Right: Smooth <code>(cos, sin)</code> pairs on a unit circle stay inside <code>[-1, +1]</code> forever without repeating abruptly.</figcaption></figure>
+<hr>
+<h2>Step 4: Reading Every Symbol in the 2017 Formula</h2>
+<p>First, an important clarification: <strong>these sinusoidal <code>PE</code> numbers are not trained.</strong> Unlike matrix <code>E</code> in Part 3B, the original Transformer paper (<em>&quot;Attention Is All You Need&quot;</em>, 2017) computes <code>PE</code> once from one fixed formula with zero learnable weights:</p>
 <pre><code class="language-text">PE(pos, 2i)     = sin( pos / 10000^(2i / d_model) )
 PE(pos, 2i + 1) = cos( pos / 10000^(2i / d_model) )</code></pre>
-<p>Read that formula in three simple pieces:</p>
+<p>Here is what every single symbol means:</p>
 <ul>
-<li><strong><code>pos</code> is the seat number (<code>0, 1, 2, ...</code>):</strong> You plug in where the token sits in the sentence.</li>
-<li><strong>Early columns (<code>i</code> near <code>0</code>):</strong> The denominator is close to <code>1</code>, so the wave flips fast like a seconds hand and separates neighboring seats (<code>Seat 0</code> vs. <code>Seat 1</code>).</li>
-<li><strong>Later columns (larger <code>i</code>):</strong> The denominator grows toward <code>10,000</code>, so the wave turns slowly like an hour hand and separates words far apart. Every output stays safely inside <strong><code>[-1.0, +1.0]</code></strong>.</li>
+<li><strong><code>pos</code> (seat index):</strong> Where the token sits in the sentence (<code>0, 1, 2, ...</code>).</li>
+<li><strong><code>d_model</code> (vector width):</strong> Total number of columns in each token embedding (for example, <code>64</code> columns in our demo = <code>32</code> <code>(sin, cos)</code> pairs).</li>
+<li><strong><code>i</code> (pair index):</strong> Which <code>(sin, cos)</code> clock pair you are filling (<code>0, 1, 2, ..., d_model/2 - 1</code>). Pair <code>i = 0</code> fills columns <strong><code>0</code> and <code>1</code></strong> (<code>2×0</code> and <code>2×0 + 1</code>). Pair <code>i = 1</code> fills columns <strong><code>2</code> and <code>3</code></strong>. Pair <code>i = 31</code> fills the last two columns, <strong><code>62</code> and <code>63</code></strong>.</li>
+<li><strong><code>10000^(2i / d_model)</code> (speed controller):</strong> Dividing <code>pos</code> by a bigger number makes that pair spin slower. At <code>i = 0</code>, <code>10000^0 = 1</code>, so the pair finishes a full loop every <strong><code>2π ≈ 6.3</code> tokens</strong>. At the end (<code>2i ≈ d_model</code>), <code>10000^1 = 10,000</code>, so one full loop takes <strong><code>~62,832</code> tokens</strong>.</li>
+<li><strong>Why <code>10,000</code> specifically?</strong> It is simply a practical constant chosen so the slowest pair wouldn&#x27;t wrap around and repeat during typical 2017 text lengths. There is nothing sacred about <code>10,000</code>: modern long-context LLMs like Llama 3 raise that exact base to <strong><code>500,000</code></strong> for 128K-token prompts.</li>
 </ul>
-<p><em>(Do some models train positions? Yes. BERT and GPT-2 learn a position table <code>P</code> alongside <code>E</code>, whereas modern LLMs like Llama and Qwen use <strong>RoPE</strong>, another fixed <code>sin</code>/<code>cos</code> formula that rotates vectors inside attention.)</em></p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/assets/02_sine_cosine_waves.png" alt="How Sine &amp; Cosine Act Like Clock Hands for Token Positions"><figcaption>Dimensions <code>0</code>–<code>1</code> cycle every few tokens like a seconds hand, while dimensions <code>24</code>–<code>63</code> change gradually across paragraphs. Every wave stays strictly bounded in <code>[-1, +1]</code>.</figcaption></figure>
+<p><em>(Do some models train positions? Yes. BERT and GPT-2 train a learned position table <code>P</code> alongside <code>E</code>. Modern LLMs like Llama and Qwen use <strong>RoPE</strong>, which keeps this same <code>1 / base^(2i/d)</code> fixed wave formula and rotates query/key vectors inside attention.)</em></p>
 <hr>
-<h2>Inside <code>PE</code> on <code>&quot;Riya paid 500 rupees at the bank.&quot;</code></h2>
-<p>Let&#x27;s apply this directly to the 11 GPT-4 BPE tokens we extracted in Part 1 (<code>[&#x27;R&#x27;, &#x27;iya&#x27;, &#x27; paid&#x27;, &#x27; &#x27;, &#x27;500&#x27;, &#x27; ru&#x27;, &#x27;pees&#x27;, &#x27; at&#x27;, &#x27; the&#x27;, &#x27; bank&#x27;, &#x27;.&#x27;]</code>). Each seat <code>0</code> through <code>10</code> receives a <code>64</code>-number wave pattern.</p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/assets/03_positional_encoding_heatmap.png" alt="Every Token Seat Gets a Unique Wave Signature With Smooth Distance Decay"><figcaption>Left: Fast alternating wave stripes on the left settle into steady bands on the right across the 11 tokens. Right: Nearby seats share high cosine similarity (<code>P2</code> vs <code>P3 = 0.97</code>), fading smoothly as seats sit farther apart (<code>P0</code> vs <code>P10 = 0.66</code>).</figcaption></figure>
-<p>Look closely at the similarity matrix on the right panel. Neighboring seats (<code>P2</code> and <code>P3</code>) share <code>0.97</code> positional similarity, fading smoothly down to <code>0.66</code> across 10 steps (<code>P0</code> to <code>P10</code>).</p>
-<p>Because <code>sin(pos + k)</code> and <code>cos(pos + k)</code> are exact linear rotations of <code>sin(pos)</code> and <code>cos(pos)</code>, models can track relative gaps like <code>&quot;three tokens earlier&quot;</code> consistently regardless of total prompt length.</p>
-<p>Modern LLMs such as Llama, Mistral, and Qwen take that same rotation insight further with <strong>Rotary Position Embeddings (RoPE)</strong>, rotating query and key vectors inside attention directly by angle <code>pos × rate</code>.</p>
-<p>Putting meaning and position together produces the <code>(11, 64)</code> matrix <code>X = E + PE</code>, which finishes our Inputs stage (<code>Parts 1–4</code>):</p>
+<h2>Step 5: Worked Hand Calculation on <code>&quot;Riya paid 500 rupees at the bank.&quot;</code></h2>
+<p>Let&#x27;s plug in real numbers with <strong><code>d_model = 4</code></strong> (<code>2</code> pairs total: <code>i = 0</code> for columns <code>0, 1</code>, and <code>i = 1</code> for columns <code>2, 3</code>). The math simplifies cleanly:</p>
+<ul>
+<li><strong>Pair <code>i = 0</code> (cols <code>0 &amp; 1</code>, fast):</strong> Denominator is <code>10000^(0/4) = 1</code>, so angle = <strong><code>pos / 1</code></strong>.</li>
+<li><strong>Pair <code>i = 1</code> (cols <code>2 &amp; 3</code>, slow):</strong> Denominator is <code>10000^(2/4) = 10000^0.5 = 100</code>, so angle = <strong><code>pos / 100</code></strong>.</li>
+</ul>
+<p>Here is the exact <code>PE</code> table for GPT-4&#x27;s 11 BPE tokens of <strong>&quot;Riya paid 500 rupees at the bank.&quot;</strong> <em>(angles in radians)</em>:</p>
+<pre><code class="language-text">pos= 0  &#x27;R&#x27;     | a0= 0, a1=0.00 | PE = [ +0.000, +1.000,  +0.000, +1.000 ]
+pos= 1  &#x27;iya&#x27;   | a0= 1, a1=0.01 | PE = [ +0.841, +0.540,  +0.010, +1.000 ]
+pos= 2  &#x27; paid&#x27; | a0= 2, a1=0.02 | PE = [ +0.909, -0.416,  +0.020, +1.000 ]
+...
+pos= 6  &#x27;pees&#x27;  | a0= 6, a1=0.06 | PE = [ -0.279, +0.960,  +0.060, +0.998 ]
+...
+pos= 9  &#x27; bank&#x27; | a0= 9, a1=0.09 | PE = [ +0.412, -0.911,  +0.090, +0.996 ]
+pos=10  &#x27;.&#x27;     | a0=10, a1=0.10 | PE = [ -0.544, -0.839,  +0.100, +0.995 ]</code></pre>
+<p>Look at <strong><code>pos = 0</code> (<code>&#x27;R&#x27;</code>)</strong> versus <strong><code>pos = 6</code> (<code>&#x27;pees&#x27;</code>)</strong>. Because <code>6</code> radians is close to one full circle (<code>6.28</code>), the fast pair (<code>cols 0 &amp; 1</code>) almost wraps back around (<code>[-0.279, +0.960]</code>). The slow pair (<code>[+0.060, +0.998]</code> vs. <code>[+0.000, +1.000]</code>) keeps those two seats cleanly distinct.</p>
+<p>Finally, adding <code>E</code> and <code>PE</code> element-wise produces the input vectors for <code>&#x27;R&#x27;</code> and <code>&#x27; bank&#x27;</code> <em>(using sample <code>d_model = 4</code> embeddings)</em>:</p>
+<pre><code class="language-text">E[&#x27;R&#x27;]     = [-0.003, +0.523, +0.371, +0.362]
++ PE[0]    = [+0.000, +1.000, +0.000, +1.000]
+= X[0]     = [-0.003, +1.523, +0.371, +1.362]
+
+E[&#x27; bank&#x27;] = [+0.809, -0.603, -0.313, -0.660]
++ PE[9]    = [+0.412, -0.911, +0.090, +0.996]
+= X[9]     = [+1.221, -1.514, -0.223, +0.336]</code></pre>
+<hr>
+<h2>Step 6: Scaling Up to <code>d_model = 64</code> (And What Columns <code>0, 8, 24, 62</code> Mean)</h2>
+<p>Real models use many more than 4 columns (<code>d_model = 64</code> in our notebook below, giving <code>32</code> <code>(sin, cos)</code> pairs). Rather than squeezing 32 overlapping curves onto one figure, the chart below plots <strong>4 sample pairs</strong> spread across that 64-column row:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/assets/02_sine_cosine_waves.png" alt="4 Sample Column Pairs Out of 32 (d_model = 64 Columns Total)"><figcaption><code>Cols 0 &amp; 1</code> (<code>i=0</code>), <code>Cols 8 &amp; 9</code> (<code>i=4</code>), <code>Cols 24 &amp; 25</code> (<code>i=12</code>), and <code>Cols 62 &amp; 63</code> (<code>i=31</code>) are four snapshots from the same 64-column row, showing full cycles slow smoothly from <code>~6</code> tokens to <code>~47,117</code> tokens.</figcaption></figure>
+<p>Plotting all 64 columns across all 11 BPE tokens of <em>&quot;Riya paid 500 rupees at the bank.&quot;</em> reveals the full seat-tag pattern and smooth distance decay:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/assets/03_positional_encoding_heatmap.png" alt="Every Token Seat Gets a Unique Wave Signature With Smooth Distance Decay"><figcaption>Left: Fast alternating waves on the left columns settle into steady bands on the right. Right: Neighboring seats stay similar (<code>P2</code> vs. <code>P3 = 0.97</code>), fading smoothly across distance (<code>P0</code> vs. <code>P10 = 0.66</code>).</figcaption></figure>
+<p>Adding <code>E</code> and <code>PE</code> builds the <code>(11, 64)</code> matrix <code>X = E + PE</code> that flows into Self-Attention in Part 5:</p>
 <figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/assets/04_token_plus_position.png" alt="Putting It Together on &quot;Riya paid 500 rupees at the bank.&quot;"><figcaption>Element-wise addition (<code>X = E + PE</code>) combines each token&#x27;s embedding row with its seat wave while keeping <code>d_model = 64</code> unchanged.</figcaption></figure>
 <hr>
 <h2>The Core Positional Encoding Code in 10 Lines of NumPy</h2>
-<p>Here is the exact NumPy implementation generating that <code>PE</code> matrix from scratch:</p>
+<p>Here is the exact fixed NumPy formula generating that <code>PE</code> matrix:</p>
 <pre><code class="language-python">import numpy as np  # Load NumPy for array and trig operations
 
-def positional_encoding(seq_len, d_model):  # Build a (seq_len, d_model) table of seat tags
+def positional_encoding(seq_len, d_model):  # Build a (seq_len, d_model) table of fixed seat tags
     pos = np.arange(seq_len)[:, None]  # Column vector of seat indices [0, 1, ..., seq_len - 1]
-    dims = np.arange(0, d_model, 2)[None, :]  # Even dimension indices [0, 2, 4, ...]
-    rates = 1.0 / (10000 ** (dims / d_model))  # Slower frequencies for higher dimensions
-    angles = pos * rates  # Multiply each seat index by each dimension frequency
+    dims = np.arange(0, d_model, 2)[None, :]  # Even column indices 2i = [0, 2, 4, ...]
+    rates = 1.0 / (10000 ** (dims / d_model))  # Slower rotation speed for later columns
+    angles = pos * rates  # Angle (in radians) for every (seat, pair) cell
 
-    pe = np.zeros((seq_len, d_model))  # Empty position matrix matching embedding dimensions
-    pe[:, 0::2] = np.sin(angles)  # Fill even columns with sine waves
-    pe[:, 1::2] = np.cos(angles)  # Fill odd columns with cosine waves
+    pe = np.zeros((seq_len, d_model))  # Empty position matrix matching embedding width d_model
+    pe[:, 0::2] = np.sin(angles)  # Fill even columns (2i) with sin (height on circle)
+    pe[:, 1::2] = np.cos(angles)  # Fill odd columns (2i+1) with cos (left/right on circle)
     return pe  # Return bounded [-1, +1] seat-tag matrix</code></pre>
 <h3>Why Each Step Matters</h3>
 <ul>
-<li><strong><code>pos * rates</code>:</strong> Broadcasting a column of seats against a row of frequencies builds every <code>(pos, dimension)</code> angle cleanly in one vectorized multiply.</li>
-<li><strong><code>10000 ** (dims / d_model)</code>:</strong> Spreading frequencies geometrically prevents the repeating clock hands from colliding across thousands of token positions.</li>
-<li><strong><code>pe[:, 0::2]</code> and <code>pe[:, 1::2]</code>:</strong> Interleaving sine and cosine pairs gives every dimension pair <code>(sin θ, cos θ)</code> clean geometric rotation properties for tracking relative distances.</li>
+<li><strong><code>pos * rates</code>:</strong> Broadcasting seats (<code>seq_len × 1</code>) against rotation speeds (<code>1 × d_model/2</code>) computes every angle cleanly in one multiply.</li>
+<li><strong><code>10000 ** (dims / d_model)</code>:</strong> Spreads speeds geometrically across pairs so early columns separate neighbors and late columns cover tens of thousands of tokens.</li>
+<li><strong><code>pe[:, 0::2]</code> and <code>pe[:, 1::2]</code>:</strong> Pairs <code>sin</code> and <code>cos</code> side by side so each pair tracks a unique point around a circle in <code>[-1, +1]</code>.</li>
 </ul>
 <hr>
 <h2>Build &amp; Learn (≤15 Minutes): Test Positional Encodings in Colab</h2>
-<p>Running the code on swapped sentences and real BPE tokens lets you verify how word order changes each token vector immediately. Everything runs in <strong>Google Colab</strong> in under a minute with no GPU or API keys needed.</p>
+<p>Run the complete design bridge, the <code>d_model = 4</code> hand-math table, and all 4 visuals in <strong>Google Colab</strong> in under a minute with no GPU or API keys needed.</p>
 <p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/04_positional_encodings/04_positional_encodings.ipynb">Open in Google Colab</a></strong></p>
 <p>Once the notebook opens, press <strong>Shift + Enter</strong> (or click Play ▶) from top to bottom:</p>
 <ul>
-<li><strong>Step 1: Setup &amp; Helpers (collapsed):</strong> Installs <code>tiktoken</code> and hides chart-drawing boilerplate so only the positional encoding code stays visible.</li>
-<li><strong>Step 2: Build <code>positional_encoding</code>:</strong> Run the 10-line NumPy function and plot how fast and slow sine/cosine waves behave like clock hands.</li>
-<li><strong>Step 3: Test Swapped Sentences:</strong> Compare <code>&quot;Riya paid the bank 500 rupees&quot;</code> against <code>&quot;The bank paid Riya 500 rupees&quot;</code> before and after adding seat tags.</li>
-<li><strong>Step 4: Apply <code>PE</code> to Riya&#x27;s 11 BPE Tokens:</strong> Plot the <code>11 × 64</code> wave heatmap and check the smooth distance-decay similarity matrix.</li>
-<li><strong>Step 5: Build Final Matrix <code>X = E + PE</code>:</strong> Combine token embeddings and positional encodings into the input matrix passed forward to Attention.</li>
+<li><strong>Step 1: Setup &amp; Helpers (collapsed):</strong> Installs <code>tiktoken</code> and hides chart-drawing boilerplate so only the core logic stays visible.</li>
+<li><strong>Step 2: Build <code>positional_encoding</code>:</strong> Plots the binary-to-circle bridge, prints the exact <code>d_model = 4</code> hand-math rows, and draws the 4 sample column pairs for <code>d_model = 64</code>.</li>
+<li><strong>Step 3: Test Swapped Sentences:</strong> Shows <code>mean(E + PE)</code> staying tied at <code>1.00</code> while individual seats diverge (<code>0.84</code> for <code>riya</code>, <code>0.91</code> for <code>bank</code>).</li>
+<li><strong>Step 4: Apply <code>PE</code> to Riya&#x27;s 11 BPE Tokens:</strong> Draws the <code>11 × 64</code> wave grid and smooth distance-decay similarity matrix.</li>
+<li><strong>Step 5: Build Final Matrix <code>X = E + PE</code>:</strong> Visualizes element-wise addition preserving <code>d_model = 64</code>.</li>
 <li><strong>Step 6: Try It Yourself:</strong> Swap <code>&quot;rohit bowled virat out&quot;</code> and <code>&quot;virat bowled rohit out&quot;</code> (or your own lines) to verify <code>mean(E)</code> ties at <code>1.000</code> while seat-tagged tokens diverge (<code>0.924</code>).</li>
 </ul>
 <hr>
 <h2>The Simple Takeaway</h2>
 <ul>
-<li><strong>Mean embeddings are blind to word order:</strong> Swapping <code>&quot;Riya&quot;</code> and <code>&quot;bank&quot;</code> produces an identical average vector (<code>1.000</code>), and raw un-positioned token rows cannot tell Seat <code>0</code> from Seat <code>3</code>.</li>
-<li><strong>Positional encodings stamp seat tags without changing model width:</strong> Adding bounded sine and cosine waves (<code>X = E + PE</code> in <code>[-1, +1]</code>) separates seats while keeping <code>d_model</code> fixed.</li>
-<li><strong>Multi-frequency waves encode both exact seats and relative distance:</strong> Fast dimensions separate neighboring tokens (<code>P0</code> vs. <code>P1</code>), while slower pairs track longer-range distance (<code>P0</code> vs. <code>P10</code> fading smoothly from <code>1.00</code> to <code>0.66</code>).</li>
+<li><strong>Position must be added without washing out meaning:</strong> Adding bounded <code>sin</code>/<code>cos</code> seat tags (<code>X = E + PE</code>) separates swapped seats while keeping model width fixed at <code>d_model</code>.</li>
+<li><strong>Fast + slow pairs come from binary counting:</strong> Early columns cycle rapidly (<code>~6</code> tokens) to separate neighbors, while late columns move slowly (<code>~47,000</code> tokens in our <code>d_model = 64</code> demo) so far-apart seats stay unique.</li>
+<li><strong>Sinusoidal <code>PE</code> is fixed math, not trained:</strong> Every value comes directly from <code>pos / 10000^(2i / d_model)</code>, keeping values safely inside <code>[-1, +1]</code>.</li>
 </ul>
 <blockquote><p><strong>What&#x27;s Still Broken?</strong><br>
 With <code>X = E + PE</code>, every token in <code>&quot;Riya paid 500 rupees at the bank.&quot;</code> now carries both its meaning vector and its seat position inside one <code>(11, 64)</code> matrix. Still, each row sits isolated in its own seat: the vector for <code>bank</code> does not yet look back at <code>paid</code> or <code>500 rupees</code> to resolve whether it means a bank branch or a muddy riverbank. In Part 5, we begin the Building Blocks arc with <strong>Attention</strong>, letting tokens across seats read each other and share context directly.</p></blockquote>
