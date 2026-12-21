@@ -42,6 +42,11 @@ ARTICLES = [
         "md": "article_4_v1.md",
         "part": "Part 4",
     },
+    {
+        "dir": "articles/05_attention",
+        "md": "article_5_v1.md",
+        "part": "Part 5",
+    },
 ]
 
 
@@ -75,6 +80,11 @@ ARTICLES_V1 = [
         "dir": "articles/04_positional_encodings",
         "md": "article_4_v1.md",
         "part": "Part 4",
+    },
+    {
+        "dir": "articles/05_attention",
+        "md": "article_5_v1.md",
+        "part": "Part 5",
     },
 ]
 

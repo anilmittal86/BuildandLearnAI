@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Article 5: Attention (How Every Word Learns From Its Neighbors) — Build and Learn AI</title>
+  <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Article 5: Attention (How Every Word Learns From Its Neighbors)">
+  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/01_same_bank_problem.png">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 0 20px;
+      color: #0F172A;
+      background: #FFFFFF;
+      line-height: 1.7;
+      font-size: 18px;
+    }
+    .kicker {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: #0284C7;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 2.1em; line-height: 1.2; margin-top: 0; }
+    h2 { font-size: 1.45em; margin-top: 2em; }
+    figure { margin: 28px 0; text-align: center; }
+    figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #E2E8F0; }
+    figcaption { font-size: 14px; color: #64748B; margin-top: 8px; }
+    blockquote { border-left: 3px solid #0EA5E9; margin: 24px 0; padding: 8px 18px; color: #334155; background: #F8FAFC; }
+    code { background: #F1F5F9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    pre { background: #0F172A; color: #F8FAFC; padding: 16px 20px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.5; margin: 22px 0; }
+    pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+    hr { border: 0; border-top: 1px solid #E2E8F0; margin: 32px 0; }
+    a { color: #0284C7; }
+  </style>
+</head>
+<body>
+  <article>
+<p class="kicker"><strong>BUILD AND LEARN AI · PART 5</strong></p>
+<h1>Article 5: Attention (How Every Word Learns From Its Neighbors)</h1>
+<p><em>Part 5 of Build and Learn AI: you can read this on its own, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
+<p>At the end of <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/">Part 4</a>, every token finally carried both its meaning vector <code>E</code> and its seat tag <code>PE</code> inside <code>X = E + PE</code>. Yet each row still sat isolated in its own seat.</p>
+<p>Look at two everyday sentences containing the word <strong><code>bank</code></strong>:</p>
+<ul>
+<li><strong>Sentence A:</strong> <code>&quot;Riya paid 500 rupees at bank.&quot;</code> <em>(a bank branch)</em></li>
+<li><strong>Sentence B:</strong> <code>&quot;Riya sat by muddy river bank.&quot;</code> <em>(a riverbank)</em></li>
+</ul>
+<p>Look up <code>E[&#x27;bank&#x27;]</code> in the embedding table, and you get the <strong>exact same vector</strong> in both sentences (<code>cosine similarity = 1.00</code>). Adding <code>PE</code> only tells the model <em>where</em> <code>bank</code> sits, not what the surrounding words mean.</p>
+<p>To separate a money bank from a river bank, tokens need a way to read each other. Look below at what happens when <strong>Attention</strong> lets <code>bank</code> scan its neighbors:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/01_same_bank_problem.png" alt="Same Static Vector for &quot;bank&quot; In — Two Different Meanings Out"><figcaption>Left: Both sentences start with the exact same static <code>E[&#x27;bank&#x27;]</code> vector (<code>Money = 1.00, Water = 1.00</code>, similarity <code>1.00</code>). Middle &amp; Right: After one layer of attention, Sentence A shifts <code>bank</code> to Money (<code>1.33</code>), while Sentence B shifts it to Water (<code>1.13</code>), dropping cosine similarity to <code>0.441</code>.</figcaption></figure>
+<hr>
+<h2>The Everyday Intuition: Reading One Word in a WhatsApp Group</h2>
+<p>Imagine opening a noisy family or office WhatsApp group and seeing a single reply at the bottom: <strong><code>&quot;bank&quot;</code></strong>. Read on its own, it tells you nothing.</p>
+<p>So your eyes scan the messages sitting right above it. If you spot <strong><code>&quot;paid&quot;</code></strong>, <strong><code>&quot;500&quot;</code></strong>, and <strong><code>&quot;rupees&quot;</code></strong>, your brain gives most of its focus to those three clues and barely glances at <strong><code>&quot;at&quot;</code></strong>.</p>
+<p>If instead you spot <strong><code>&quot;muddy&quot;</code></strong> and <strong><code>&quot;river&quot;</code></strong>, your focus swings straight to those water words. Then you blend the clues you focused on into your understanding of <code>&quot;bank&quot;</code>.</p>
+<p>Notice why that beats the simple sentence average we tried in Part 3B. Averaging treats <code>&quot;at&quot;</code> and <code>&quot;rupees&quot;</code> equally. <strong>Attention</strong> gives higher weight to relevant neighbors and blends their meanings into a context-aware vector.</p>
+<hr>
+<h2>Setup: Four Readable Features So You Can Check the Math</h2>
+<p>Real models use <code>384</code> to <code>4,096</code> columns per word. To make every multiplication easy to check in your head, let&#x27;s give each word just <strong>4 readable columns</strong>: <code>[Money, Water, Action, Person]</code>.</p>
+<p><em>(We drop <code>&quot;the&quot;</code> and <code>&quot;a&quot;</code> just to keep both sentences a clean 6-word grid. In a real Transformer, these rows also include seat tags <code>PE</code> from Part 4 so word order shapes attention too.)</em></p>
+<p>Here are the input vectors for <strong>Sentence A</strong> (<code>&quot;riya paid 500 rupees at bank&quot;</code>):</p>
+<pre><code class="language-text">Token   | [ Money, Water, Action, Person ]
+riya    | [  0.1,   0.0,   0.2,    2.0  ]
+paid    | [  1.6,   0.0,   1.8,    0.1  ]
+500     | [  1.8,   0.0,   0.1,    0.0  ]
+rupees  | [  2.0,   0.0,   0.1,    0.0  ]
+at      | [  0.1,   0.1,   0.1,    0.1  ]
+bank    | [  1.0,   1.0,   0.0,    0.0  ]   &lt;-- identical in Sentence B!</code></pre>
+<p>In Sentence B (<code>&quot;riya sat by muddy river bank&quot;</code>), <code>muddy</code> (<code>[0.0, 1.7, 0.1, 0.0]</code>) and <code>river</code> (<code>[0.0, 2.0, 0.1, 0.0]</code>) carry high <code>Water</code>, while <strong><code>bank</code></strong> enters as the exact same <code>[1.0, 1.0, 0.0, 0.0]</code> row.</p>
+<hr>
+<h2>Step by Step: How <code>bank</code> Reads Sentence A</h2>
+<p>Attention repeats three simple steps for every token. Let&#x27;s trace <strong>just the <code>bank</code> row</strong> in <code>&quot;riya paid 500 rupees at bank&quot;</code>.</p>
+<h3>1. Score Relevance (Scaled Dot Product)</h3>
+<p>First, we need a quick score telling <code>&quot;bank&quot;</code> how closely each word matches its current features. We take the dot product between <code>&quot;bank&quot;</code> and every word, then divide by <code>√d</code> (<code>√4 = 2</code> here):</p>
+<pre><code class="language-text">score(i, j) = (X[i] · X[j]) / √d</code></pre>
+<p>When two words share strong features, the dot product climbs; unrelated words stay near <code>0</code>. Dividing by <code>√d</code> stops scores from blowing up in wide models (<code>d = 512</code> or <code>4,096</code>), where huge scores would freeze learning.</p>
+<p>Check <code>&quot;bank&quot;</code> (<code>[1.0, 1.0, 0.0, 0.0]</code>) against Sentence A right in your head:</p>
+<ul>
+<li><strong><code>rupees</code>:</strong> <code>(1.0×2.0 + 1.0×0.0) / 2 = 1.00</code></li>
+<li><strong><code>500</code>:</strong> <code>(1.0×1.8 + 1.0×0.0) / 2 = 0.90</code></li>
+<li><strong><code>paid</code>:</strong> <code>(1.0×1.6 + 1.0×0.0) / 2 = 0.80</code></li>
+<li><strong><code>at</code>:</strong> <code>(1.0×0.1 + 1.0×0.1) / 2 = 0.10</code></li>
+<li><strong><code>riya</code>:</strong> <code>(1.0×0.1 + 1.0×0.0) / 2 = 0.05</code></li>
+<li><strong><code>bank</code> (itself):</strong> <code>(1.0×1.0 + 1.0×1.0) / 2 = 1.00</code></li>
+</ul>
+<h3>2. Turn Scores Into Percentages (<code>softmax</code>)</h3>
+<p>Raw scores like <code>1.00</code> and <code>0.05</code> are hard to use directly as mixing weights. We pass the row through <strong><code>softmax</code></strong>, which turns every score into a positive percentage summing to <strong><code>100%</code></strong>:</p>
+<pre><code class="language-text">weight(i, j) = exp(score(i, j)) / Σ exp(score(i, k))</code></pre>
+<p>Higher scores claim a bigger share of <code>&quot;bank&quot;</code>&#x27;s attention budget; lower scores shrink down. On Sentence A, <strong><code>paid</code> (<code>18.1%</code>), <code>500</code> (<code>20.0%</code>), and <code>rupees</code> (<code>22.1%</code>)</strong> take <strong><code>60.2%</code></strong> of <code>&quot;bank&quot;</code>&#x27;s focus, while <code>riya</code> (<code>8.6%</code>) and <code>at</code> (<code>9.0%</code>) barely register.</p>
+<p><em>(We&#x27;ll inspect <code>softmax</code> closely, including numerical stability and temperature, in Part 7.)</em></p>
+<h3>3. Blend Neighbor Meanings (Weighted Sum)</h3>
+<p>Finally, we build the updated vector for <code>&quot;bank&quot;</code> by multiplying each word&#x27;s row by its attention percentage and adding them all up:</p>
+<pre><code class="language-text">new_X[i] = Σ weight(i, j) × X[j]</code></pre>
+<p>Because <code>rupees</code>, <code>500</code>, and <code>paid</code> hold high <code>Money</code> and zero <code>Water</code>, the weighted blend pushes <strong><code>bank</code>&#x27;s <code>Money</code> feature up (<code>1.00 → 1.33</code>)</strong> and pulls <strong><code>Water</code> down (<code>1.00 → 0.23</code>)</strong>.</p>
+<p>Those exact three steps (score, normalize to <code>100%</code>, and blend) are plotted side by side below:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/02_attention_3_steps.png" alt="Inside Attention for &quot;bank&quot; in &quot;riya paid 500 rupees at bank&quot;"><figcaption>Panel 1 shows raw scaled dot-product scores for <code>&quot;bank&quot;</code>. Panel 2 converts them into percentages summing to <code>100%</code>. Panel 3 compares static <code>&quot;bank&quot;</code> (gray) against the updated money-leaning vector (teal).</figcaption></figure>
+<hr>
+<h2>Every Word Reads Every Other Word at Once</h2>
+<p>So far we traced only <code>&quot;bank&quot;</code>. Inside a real Transformer, Python runs those same three steps for <strong>all 6 words simultaneously</strong> with one clean matrix formula:</p>
+<pre><code class="language-text">Attention(X) = softmax((X @ X.T) / √d) @ X</code></pre>
+<p>Below are the complete <code>6 × 6</code> attention grids for both sentences, where each row is a word asking for context and adds up to <strong><code>100%</code></strong>. Look at the red-boxed <strong><code>bank</code></strong> row at the bottom of both grids:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/03_full_attention_matrix.png" alt="Every Word Reads Every Other Word in Parallel (Each Row Sums to 100%)"><figcaption>Each row shows how one word splits its <code>100%</code> attention budget across the sentence. Sentence A&#x27;s <code>bank</code> focuses on <code>paid</code>, <code>500</code>, and <code>rupees</code>; Sentence B&#x27;s <code>bank</code> shifts to <code>muddy</code> and <code>river</code>. Filler words (<code>at</code>, <code>by</code>) have tiny dot products with everyone, so their rows spread almost evenly.</figcaption></figure>
+<p>Now compare the <strong>same</strong> <code>bank</code> row before and after that single attention step across all four features, alongside how far apart the two meanings moved:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/04_before_vs_after_similarity.png" alt="One Attention Step Turns One Static Row Into Two Distinct Meanings"><figcaption>Left: Static <code>bank</code> (gray) starts balanced at <code>1.00</code> Money and <code>1.00</code> Water, then splits sharply in Sentence A (teal) versus Sentence B (blue). Right: Cosine similarity drops from <code>1.00</code> to <code>0.44</code> in just one layer (real LLMs stack 12 to 96 layers).</figcaption></figure>
+<hr>
+<h2>Core Self-Attention in Plain NumPy</h2>
+<p>Here is the exact NumPy code driving all four visuals above (zero frameworks hiding the math):</p>
+<pre><code class="language-python">import numpy as np  # Load NumPy for matrix multiplies and math
+
+def softmax(x, axis=-1):  # Turn raw scores into percentages summing to 100%
+    shifted = x - np.max(x, axis=axis, keepdims=True)  # Subtract row max to keep exp() safe
+    exps = np.exp(shifted)  # Turn scores into positive values (bigger score -&gt; bigger value)
+    return exps / np.sum(exps, axis=axis, keepdims=True)  # Divide by row total so weights sum to 1.0
+
+def self_attention(X):  # Update every word row by reading its neighbors
+    d = X.shape[1]  # Vector width (4 features in our demo)
+    scores = (X @ X.T) / np.sqrt(d)  # Step 1: score every word pair, scaled by sqrt(d)
+    weights = softmax(scores, axis=-1)  # Step 2: convert each row into attention % weights
+    out = weights @ X  # Step 3: blend neighbor vectors using those % weights
+    return scores, weights, out  # Return scores, weights, and context-aware vectors</code></pre>
+<h3>Why Each Line Matters</h3>
+<ul>
+<li><strong><code>x - np.max(x, ...)</code>:</strong> Subtracting the row maximum never changes the output percentages, yet prevents huge numbers from overflowing <code>np.exp()</code>.</li>
+<li><strong><code>(X @ X.T) / np.sqrt(d)</code>:</strong> Computes every word-to-word dot product in one <code>(N, N)</code> table and scales by <code>√d</code> so scores stay balanced.</li>
+<li><strong><code>weights @ X</code>:</strong> Replaces every row in <code>X</code> with a custom weighted blend of the words it focused on.</li>
+</ul>
+<hr>
+<h2>Build &amp; Learn (≤15 Minutes): Run Attention in Colab</h2>
+<p>Run the complete <code>bank</code> split, check every raw score by hand, and explore all 4 visuals in <strong>Google Colab</strong> in under 30 seconds (no GPU or downloads needed).</p>
+<p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/05_attention/05_attention.ipynb">Open in Google Colab</a></strong></p>
+<p>Once the notebook opens, press <strong>Shift + Enter</strong> (or click Play ▶) from top to bottom:</p>
+<ul>
+<li><strong>Step 1: Setup &amp; Helpers (collapsed):</strong> Hides all plotting code so only the core attention logic stays visible.</li>
+<li><strong>Step 2: Set Up 4 Readable Features:</strong> Defines <code>[Money, Water, Action, Person]</code> and confirms <code>bank</code> starts identical in both sentences.</li>
+<li><strong>Step 3: Run <code>self_attention(X)</code>:</strong> Runs the plain NumPy function and plots <code>bank</code> splitting (<code>1.000 → 0.441</code>).</li>
+<li><strong>Step 4: Inspect Every Step &amp; <code>6 × 6</code> Grids:</strong> Prints raw scores and attention percentages, then renders the 3-step breakdown, both heatmaps, and the similarity drop.</li>
+<li><strong>Step 5: Try It Yourself:</strong> Mix money and water in one sentence (<code>&quot;riya paid 500 near river bank&quot;</code>) to watch a live tug-of-war (<code>Money = 0.89</code> vs. <code>Water = 0.67</code>).</li>
+</ul>
+<hr>
+<h2>The Simple Takeaway</h2>
+<ul>
+<li><strong>Static vectors miss context:</strong> <code>E[&#x27;bank&#x27;]</code> is identical for a bank branch and a riverbank until attention reads neighboring words.</li>
+<li><strong>Attention is three simple steps:</strong> Score every word pair (<code>(X @ X.T) / √d</code>), convert rows into percentages summing to <code>100%</code> (<code>softmax</code>), and take a weighted blend (<code>weights @ X</code>).</li>
+<li><strong>Context builds in parallel:</strong> One matrix pass updates every token simultaneously, dropping cosine similarity between Sentence A&#x27;s <code>bank</code> and Sentence B&#x27;s <code>bank</code> from <code>1.00</code> to <code>0.44</code> in a single layer.</li>
+</ul>
+<blockquote><p><strong>What&#x27;s Still Broken?</strong><br>
+Right now, every word uses the exact same vector <code>X</code> to ask what clues it needs, advertise what it holds, and pass along its meaning. That forces <code>bank</code> to spend <code>22%</code> to <code>25%</code> of its attention staring at itself and stops filler words like <code>at</code> from learning sharper grammar roles. Next time in <strong>Part 6</strong>, we split each token into three separate learned roles (<strong>Query (<code>Q</code>), Key (<code>K</code>), and Value (<code>V</code>)</strong>) so a word can search for one clue while advertising another.</p></blockquote>
+<hr>
+<blockquote><p><strong>Read the full series:</strong> <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI — Complete Reading List</a><br>
+<strong>Up next (Part 6):</strong> Q, K, and V — How splitting every token into Query, Key, and Value lets words ask sharper questions and share cleaner answers.</p></blockquote>
+  </article>
+</body>
+</html>
