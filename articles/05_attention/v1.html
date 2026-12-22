@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Article 5: Attention (How Words Read Each Other for Context) — Build and Learn AI</title>
+  <title>Article 5: Attention: How Words Read Each Other for Context — Build and Learn AI</title>
   <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/v1.html">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Article 5: Attention (How Words Read Each Other for Context)">
+  <meta property="og:title" content="Article 5: Attention: How Words Read Each Other for Context">
   <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/01_same_bank_problem.png">
   <style>
     body {
@@ -42,33 +42,34 @@
 <body>
   <article>
 <p class="kicker"><strong>BUILD AND LEARN AI · PART 5</strong></p>
-<h1>Article 5: Attention (How Words Read Each Other for Context)</h1>
-<p><em>Part 5 of Build and Learn AI: you can read this on its own, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
+<h1>Article 5: Attention: How Words Read Each Other for Context</h1>
+<p><em>Build and Learn AI, Part 5. You can read this on its own, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
 <p>At the end of <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/v1.html">Part 4</a>, every token carried its meaning vector <code>E</code> and its seat tag <code>PE</code> inside <code>X = E + PE</code>. Yet each row still sat alone in its own seat.</p>
 <p>Look at two everyday sentences containing <code>bank</code>:</p>
 <ul>
-<li><strong>Sentence A:</strong> <code>&quot;Riya paid 500 rupees at bank.&quot;</code> <em>(a bank branch)</em></li>
-<li><strong>Sentence B:</strong> <code>&quot;Riya sat by muddy river bank.&quot;</code> <em>(a riverbank)</em></li>
+<li><strong>Sentence A:</strong> <em>&quot;Riya paid 500 rupees at bank.&quot;</em> (a bank branch)</li>
+<li><strong>Sentence B:</strong> <em>&quot;Riya sat by muddy river bank.&quot;</em> (a riverbank)</li>
 </ul>
-<p>Look up <code>E[&#x27;bank&#x27;]</code> and you get the exact same row of numbers in both sentences. <code>PE</code> only says where <code>bank</code> sits, and here it is the sixth word both times. To tell the two apart, tokens need to read each other. That is what attention does.</p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/01_same_bank_problem.png" alt="Same Static Vector for &quot;bank&quot; In — Two Different Meanings Out"><figcaption>The same static <code>bank</code> goes in (<code>Money 1.00</code>, <code>Water 1.00</code>). After one attention step, Sentence A tilts to Money (<code>1.33</code>) and Sentence B to Water (<code>1.13</code>).</figcaption></figure>
+<p>Look up <code>E[&#x27;bank&#x27;]</code> and you get exactly the same vector for both (the two <code>bank</code> vectors have cosine similarity <code>1.00</code>). <code>PE</code> only says <em>where</em> <code>bank</code> sits, and here it is the sixth word both times. To tell the two apart, tokens need to read each other. That is what <strong>attention</strong> does.</p>
 <hr>
 <h2>The WhatsApp Group Chat: Why Context Needs Selective Focus</h2>
-<p>Imagine opening a busy office WhatsApp group and seeing one short message at the bottom: <code>&quot;Meet me at the bank.&quot;</code></p>
+<p>Imagine opening a busy office WhatsApp group and seeing one short message at the bottom: <em>&quot;Meet me at the bank.&quot;</em></p>
 <p>On its own, that line is ambiguous. Does your colleague mean the HDFC branch downstairs or the lakefront promenade? To find out, you scroll up and scan the earlier messages.</p>
-<p>You don&#x27;t give every message equal weight. An earlier <code>&quot;I need to deposit a cheque before 4&quot;</code> grabs most of it, and tells you that this <code>&quot;bank&quot;</code> is the HDFC branch, not the lakefront.</p>
-<p>If the earlier message had been <code>&quot;Let&#x27;s walk along the muddy river&quot;</code>, your focus would swing to the water, and <code>&quot;bank&quot;</code> would mean the riverside.</p>
-<p>Attention gives a neural network the same habit. Every token looks at all the tokens, decides which matter right now, and updates its own vector with a weighted mix of them.</p>
+<p>You don&#x27;t give every message equal weight. An earlier <em>&quot;I need to deposit a cheque before 4&quot;</em> grabs most of it, and tells you that this &quot;bank&quot; is the HDFC branch, not the lakefront.</p>
+<p>If the earlier message had been <em>&quot;Let&#x27;s walk along the muddy river,&quot;</em> your focus would swing to the water, and &quot;bank&quot; would mean the riverside.</p>
+<p>Attention gives a neural network the same habit. Every token looks at all the tokens, decides which matter right now, and updates its own vector with a weighted mix of them. (It is called self-attention because all these tokens come from the same sentence, not because a word only looks at itself.)</p>
 <hr>
 <h2>Two Simple Ideas That Fail</h2>
 <ul>
 <li><strong>Average every word equally.</strong> We tried this in Part 3B. Filler like <code>at</code> counts as much as a real clue like <code>rupees</code>, and every token ends up with the same blurry vector.</li>
-<li><strong>Look only at immediate neighbours.</strong> In <code>&quot;Riya took 500 rupees from her bag, crossed the road, and reached the bank&quot;</code>, the clue sits ten words before <code>bank</code>, far outside a narrow window.</li>
+<li><strong>Look only at immediate neighbours.</strong> In <em>&quot;Riya took 500 rupees from her bag, crossed the road, and reached the bank,&quot;</em> the clue sits ten words before <code>bank</code>, far outside a narrow window.</li>
 </ul>
-<p>So each token must look at every token, however far away, and decide how much each one matters.</p>
+<p>So each token must look at <strong>every</strong> token, however far away, and decide how much each one matters.</p>
 <hr>
 <h2>Four Features, So You Can Check the Math</h2>
-<p>Real models use hundreds or thousands of columns per word. We use 4 readable ones: <code>[Money, Water, Action, Person]</code>. We also drop <code>&quot;the&quot;</code> and <code>&quot;a&quot;</code> to keep each sentence at six words, and leave <code>PE</code> out of the arithmetic.</p>
+<p>Think of each word as one row of a small table, like a pandas DataFrame with four columns: <code>[Money, Water, Action, Person]</code>. Each number says how strongly the word has that feature.</p>
+<p>Real models use hundreds or thousands of columns that they learn on their own. We use 4 readable ones so you can check every step. We also drop &quot;the&quot; and &quot;a&quot; to keep each sentence at six words, and leave <code>PE</code> out of the arithmetic.</p>
+<p><strong>A warning:</strong> these column names are labels we invented to make the arithmetic checkable. In a real model the columns are numbers learned during training. None is labelled Money or Water, and no single column means anything on its own. The meaning lives in the pattern across all of them.</p>
 <p>Here is Sentence A:</p>
 <pre><code class="language-text">Token   | [ Money, Water, Action, Person ]
 riya    | [  0.1,   0.0,   0.2,    2.0  ]
@@ -77,14 +78,17 @@ paid    | [  1.6,   0.0,   1.8,    0.1  ]
 rupees  | [  2.0,   0.0,   0.1,    0.0  ]
 at      | [  0.1,   0.1,   0.1,    0.1  ]
 bank    | [  1.0,   1.0,   0.0,    0.0  ]   &lt;-- identical in Sentence B</code></pre>
-<p>Sentence B keeps <code>riya</code> and <code>bank</code>, and uses these four rows instead:</p>
+<p>Sentence B adds these rows:</p>
 <pre><code class="language-text">sat     | [  0.0,   0.2,   1.8,    0.1  ]
 by      | [  0.1,   0.1,   0.1,    0.1  ]
 muddy   | [  0.0,   1.7,   0.1,    0.0  ]
 river   | [  0.0,   2.0,   0.1,    0.0  ]</code></pre>
+<p><strong>Shape:</strong> 6 tokens × 4 features. Each row is one token and each column is one feature, so rows and columns are different things. In a real model this table is tokens × <code>d_model</code>, for example 6 × 768, and its columns come mostly from the learned embeddings.</p>
+<p>Read the table like this: <code>rupees</code> has a big Money number and no Water. <code>river</code> is the opposite. <code>bank</code> has <code>1.0</code> in both, half money and half water, so on its own it cannot say which meaning is meant. That is the whole problem, in numbers. Here is where attention takes us:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/01_same_bank_problem.png" alt="Same static bank row goes in, leaning Money in Sentence A and Water in Sentence B after attention"><figcaption>Figure 1. The bars are feature values from the table, not similarities. The same <code>bank</code> row goes in, and after one attention step it leans Money in Sentence A and Water in Sentence B.</figcaption></figure>
 <hr>
 <h2>Step by Step: How <code>bank</code> Reads Sentence A</h2>
-<h3>1. Score Relevance (Scaled Dot Product)</h3>
+<h3>1. Score relevance (scaled dot product)</h3>
 <p>Take the dot product of <code>bank</code> with every word, then divide by <code>√d</code> (here <code>√4 = 2</code>):</p>
 <pre><code class="language-text">score(i, j) = (X[i] · X[j]) / √d
 
@@ -94,22 +98,24 @@ paid   : (1.0×1.6 + 1.0×0.0) / 2 = 0.80
 at     : (1.0×0.1 + 1.0×0.1) / 2 = 0.10
 riya   : (1.0×0.1 + 1.0×0.0) / 2 = 0.05
 bank   : (1.0×1.0 + 1.0×1.0) / 2 = 1.00</code></pre>
-<p>Shared strong features push the score up. Dividing by <code>√d</code> stops scores from growing too large in wide models, where training would otherwise stall.</p>
-<h3>2. Turn Scores Into Percentages (<code>softmax</code>)</h3>
+<p>A dot product multiplies matching columns and adds them up, so it asks: how much do these two words have in common? <code>bank</code> and <code>rupees</code> both have Money, so the score is high. <code>bank</code> and <code>riya</code> share almost nothing, so it is low.</p>
+<p>Dividing by <code>√d</code> stops scores from growing too large in wide models, where training would otherwise stall.</p>
+<h3>2. Turn scores into percentages (<code>softmax</code>)</h3>
 <pre><code class="language-text">weight(i, j) = exp(score(i, j)) / Σ_k exp(score(i, k))</code></pre>
 <p><code>exp</code> makes every value positive, and dividing by the total makes the row add up to <code>100%</code>. <code>paid</code> (<code>18.1%</code>), <code>500</code> (<code>20.0%</code>), and <code>rupees</code> (<code>22.1%</code>) take <code>60.2%</code> of <code>bank</code>&#x27;s attention. <code>riya</code> (<code>8.6%</code>) and <code>at</code> (<code>9.0%</code>) get little. (More on <code>softmax</code> in Part 7.)</p>
-<h3>3. Blend the Vectors (Weighted Sum)</h3>
+<h3>3. Blend the vectors (weighted sum)</h3>
 <pre><code class="language-text">new_X[i] = Σ_j weight(i, j) × X[j]</code></pre>
-<p>Multiply each row by its percentage and add them up. <code>bank</code>&#x27;s <code>Money</code> rises from <code>1.00</code> to <code>1.33</code>, and its <code>Water</code> falls from <code>1.00</code> to <code>0.23</code>.</p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/02_attention_3_steps.png" alt="Inside Attention for &quot;bank&quot; in &quot;riya paid 500 rupees at bank&quot;"><figcaption>The three steps for <code>bank</code>: raw scores, percentages, then the blended vector (teal) against the static one (grey).</figcaption></figure>
+<p>Multiply each row by its percentage and add them up. <code>bank</code>&#x27;s Money rises from <code>1.00</code> to <code>1.33</code>, and its Water falls from <code>1.00</code> to <code>0.23</code>.</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/02_bank_weights_and_blend.png" alt="Left: bank&#x27;s share of attention across Sentence A. Right: bank&#x27;s feature values before and after blending"><figcaption>Figure 2. Left: each word&#x27;s share of <code>bank</code>&#x27;s attention (shares add up to <code>100%</code>). Right: the blend changes <code>bank</code>&#x27;s feature values, the same kind of numbers as in the table.</figcaption></figure>
 <hr>
 <h2>Every Word Reads Every Word at Once</h2>
 <p>A Transformer runs those three steps for all six words together, in one matrix formula:</p>
 <pre><code class="language-text">Attention(X) = softmax((X @ X.T) / √d) @ X</code></pre>
-<p>In the grids below, each row is a word asking for context and adds up to <code>100%</code>. Look at the red-boxed <code>bank</code> row in each.</p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/03_full_attention_matrix.png" alt="Every Word Reads Every Other Word in Parallel (Each Row Sums to 100%)"><figcaption>Sentence A&#x27;s <code>bank</code> leans on <code>paid</code>, <code>500</code>, and <code>rupees</code>; Sentence B&#x27;s on <code>muddy</code> and <code>river</code>. Filler words (<code>at</code>, <code>by</code>) spread their attention almost evenly.</figcaption></figure>
-<p>Same starting row, two results. Cosine similarity between Sentence A&#x27;s <code>bank</code> and Sentence B&#x27;s <code>bank</code> falls from <code>1.00</code> to <code>0.44</code>.</p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/04_before_vs_after_similarity.png" alt="One Attention Step Turns One Static Row Into Two Distinct Meanings"><figcaption><code>bank</code> before (grey) and after, in Sentence A (teal) and Sentence B (blue). Real LLMs stack many such layers.</figcaption></figure>
+<p>The shapes: <code>X</code> is (6 tokens × 4 features) and <code>X.T</code> is (4 features × 6 tokens). Multiplying them gives a (6 tokens × 6 tokens) table. This is the only place where rows and columns are both tokens: row <em>i</em>, column <em>j</em> says how much token <em>i</em> looks at token <em>j</em>.</p>
+<p>If you know pandas or sklearn: this is a weighted average, like <code>np.average(values, weights=w)</code>. The only difference is that the weights <code>w</code> are computed from similarity instead of being fixed.</p>
+<p>Each row of that table is one word asking for context, and each row adds up to <code>100%</code>. The <code>bank</code> row is the one we traced. Here it is for both sentences.</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/03_bank_attention_bars.png" alt="Two bar charts of where bank looks in Sentence A versus Sentence B"><figcaption>Figure 3. The same word looks at different neighbours in each sentence. Coloured bars mark the clue words.</figcaption></figure>
+<p>The Colab notebook draws every row of the full 6 × 6 table as a heatmap, so you can see all six words doing this at once.</p>
 <hr>
 <h2>Core Self-Attention in NumPy</h2>
 <pre><code class="language-python">import numpy as np  # Load NumPy for matrix multiplies and math
@@ -130,14 +136,14 @@ def self_attention(X):  # Update every word by reading its neighbours
 <h2>Build and Learn: Run Attention in Colab (15 Minutes or Less)</h2>
 <p>No GPU is needed.</p>
 <p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/05_attention/05_attention.ipynb">Open in Google Colab</a></strong></p>
-<p>Run the cells from top to bottom with <strong>Shift + Enter</strong>:</p>
-<ul>
+<p>Run the cells from top to bottom with Shift + Enter:</p>
+<ol>
 <li><strong>Setup (collapsed):</strong> hides the plotting code.</li>
 <li><strong>Four features:</strong> confirm <code>bank</code> starts identical in both sentences.</li>
 <li><strong>Run <code>self_attention(X)</code>:</strong> watch the similarity between the two <code>bank</code> vectors drop from <code>1.000</code> to <code>0.441</code>.</li>
-<li><strong>Inspect:</strong> print the scores and weights, then draw the four figures.</li>
-<li><strong>Try it yourself:</strong> run <code>&quot;riya paid 500 near river bank&quot;</code> and watch the tug-of-war (<code>Money 0.89</code>, <code>Water 0.67</code>).</li>
-</ul>
+<li><strong>Inspect:</strong> print the scores and weights, then draw the figures (including the full 6 × 6 heatmap).</li>
+<li><strong>Try it yourself:</strong> run <em>&quot;riya paid 500 near river bank&quot;</em> and watch the tug-of-war (Money <code>0.89</code>, Water <code>0.67</code>).</li>
+</ol>
 <hr>
 <h2>The Simple Takeaway</h2>
 <ul>
@@ -146,7 +152,7 @@ def self_attention(X):  # Update every word by reading its neighbours
 <li><strong>It happens in parallel.</strong> One matrix pass updates every token.</li>
 </ul>
 <blockquote><p><strong>What&#x27;s Still Broken?</strong><br>
-Every word uses the same vector <code>X</code> to ask for clues, to advertise what it holds, and to pass on its meaning. So <code>bank</code> spends <code>22%</code> to <code>25%</code> of its attention on itself, raw scores stay symmetric, and nothing here can be trained. In <strong>Part 6</strong>, we split each token into three learned roles (<code>Query</code>, <code>Key</code>, and <code>Value</code>) so a word can search for one thing while advertising another.</p></blockquote>
+Every word uses the same vector <code>X</code> to ask for clues, to advertise what it holds, and to pass on its meaning. So <code>bank</code> spends <code>22%</code> to <code>25%</code> of its attention on itself, raw scores stay symmetric, and nothing here can be trained. In <strong>Part 6</strong>, we split each token into three learned roles (<strong>Query, Key, and Value</strong>) so a word can search for one thing while advertising another.</p></blockquote>
 <hr>
 <blockquote><p><strong>Read the full series:</strong> <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI — Complete Reading List</a><br>
 <strong>Up next (Part 6):</strong> Q, K, and V — How splitting every token into Query, Key, and Value lets words ask sharper questions and share cleaner answers.</p></blockquote>
