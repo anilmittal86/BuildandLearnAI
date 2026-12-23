@@ -140,8 +140,10 @@ bank            [  1.33,  0.23,   0.39,   0.20 ]</code></pre>
 <h2>Every Word Reads Every Word at Once</h2>
 <p>A Transformer runs those three steps for all six words together, in one matrix formula:</p>
 <pre><code class="language-text">Attention(X) = softmax((X @ X.T) / √d) @ X</code></pre>
+<p>This one line is all three steps together. Read it from the inside out: <code>(X @ X.T) / √d</code> is step 1 (scores), <code>softmax(...)</code> is step 2 (percentages), and the final <code>@ X</code> is step 3 (blend).</p>
+<p>It is the formula from the papers, and it is what the code at the end of this article computes.</p>
 <p>The shapes: <code>X</code> is (6 tokens × 4 features) and <code>X.T</code> is (4 features × 6 tokens). Multiplying them gives a (6 tokens × 6 tokens) table. This is the only place where rows and columns are both tokens: row <em>i</em>, column <em>j</em> says how much token <em>i</em> looks at token <em>j</em>.</p>
-<p>If you know pandas or sklearn: this is a weighted average, like <code>np.average(values, weights=w)</code>. The only difference is that the weights <code>w</code> are computed from similarity instead of being fixed.</p>
+<p>If you know pandas: this is a weighted average, like <code>np.average(values, weights=w)</code>. The only difference is that the weights <code>w</code> are computed from similarity instead of being fixed.</p>
 <p>Each row of that table is one word asking for context, and each row adds up to <code>100%</code>. The <code>bank</code> row is the one we traced. Here it is for both sentences.</p>
 <figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/03_where_bank_looks.png" alt="Same word, different neighbours: where bank looks"><figcaption>Figure 3. The same word looks at different neighbours in each sentence. Coloured bars mark the clue words.</figcaption></figure>
 <p>The Colab notebook draws every row of the full 6 × 6 table as a heatmap, so you can see all six words doing this at once.</p>
@@ -180,8 +182,14 @@ def self_attention(X):  # Update every word by reading its neighbours
 <li><strong>Attention is three steps.</strong> Score every pair, turn each row into percentages, and take a weighted blend.</li>
 <li><strong>It happens in parallel.</strong> One matrix pass updates every token.</li>
 </ul>
-<blockquote><p><strong>What&#x27;s Still Broken?</strong><br>
-Every word uses the same vector <code>X</code> to ask for clues, to advertise what it holds, and to pass on its meaning. So <code>bank</code> spends <code>22%</code> to <code>25%</code> of its attention on itself, raw scores stay symmetric, and nothing here can be trained. In <strong>Part 6</strong>, we split each token into three learned roles (<strong>Query, Key, and Value</strong>) so a word can search for one thing while advertising another.</p></blockquote>
+<h2>What&#x27;s Still Broken?</h2>
+<p>Our version works, but it has three weaknesses:</p>
+<ul>
+<li><strong>One row does every job.</strong> The same row of <code>X</code> is used to ask for clues, to describe what the word contains, and to be blended into other words. A word can&#x27;t search for one thing while offering another.</li>
+<li><strong>Words favour themselves.</strong> In Sentence A, <code>bank</code> gives <code>22%</code> of its attention to itself, because a word always matches itself well. In Sentence B it is <code>25%</code>.</li>
+<li><strong>Nothing can be learned.</strong> There are no trainable weights, so training can&#x27;t improve the scores.</li>
+</ul>
+<p>In <strong>Part 6</strong>, we split each token into three learned roles, <strong>Query, Key, and Value</strong>, so a word can search for one thing while advertising another.</p>
 <hr>
 <blockquote><p><strong>Read the full series:</strong> <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI — Complete Reading List</a><br>
 <strong>Up next (Part 6):</strong> Q, K, and V — How splitting every token into Query, Key, and Value lets words ask sharper questions and share cleaner answers.</p></blockquote>

@@ -166,9 +166,13 @@ A Transformer runs those three steps for all six words together, in one matrix f
 Attention(X) = softmax((X @ X.T) / √d) @ X
 ```
 
+This one line is all three steps together. Read it from the inside out: `(X @ X.T) / √d` is step 1 (scores), `softmax(...)` is step 2 (percentages), and the final `@ X` is step 3 (blend).
+
+It is the formula from the papers, and it is what the code at the end of this article computes.
+
 The shapes: `X` is (6 tokens × 4 features) and `X.T` is (4 features × 6 tokens). Multiplying them gives a (6 tokens × 6 tokens) table. This is the only place where rows and columns are both tokens: row *i*, column *j* says how much token *i* looks at token *j*.
 
-If you know pandas or sklearn: this is a weighted average, like `np.average(values, weights=w)`. The only difference is that the weights `w` are computed from similarity instead of being fixed.
+If you know pandas: this is a weighted average, like `np.average(values, weights=w)`. The only difference is that the weights `w` are computed from similarity instead of being fixed.
 
 Each row of that table is one word asking for context, and each row adds up to `100%`. The `bank` row is the one we traced. Here it is for both sentences.
 
@@ -223,8 +227,15 @@ Run the cells from top to bottom with Shift + Enter:
 * **Attention is three steps.** Score every pair, turn each row into percentages, and take a weighted blend.
 * **It happens in parallel.** One matrix pass updates every token.
 
-> **What's Still Broken?**
-> Every word uses the same vector `X` to ask for clues, to advertise what it holds, and to pass on its meaning. So `bank` spends `22%` to `25%` of its attention on itself, raw scores stay symmetric, and nothing here can be trained. In **Part 6**, we split each token into three learned roles (**Query, Key, and Value**) so a word can search for one thing while advertising another.
+## What's Still Broken?
+
+Our version works, but it has three weaknesses:
+
+* **One row does every job.** The same row of `X` is used to ask for clues, to describe what the word contains, and to be blended into other words. A word can't search for one thing while offering another.
+* **Words favour themselves.** In Sentence A, `bank` gives `22%` of its attention to itself, because a word always matches itself well. In Sentence B it is `25%`.
+* **Nothing can be learned.** There are no trainable weights, so training can't improve the scores.
+
+In **Part 6**, we split each token into three learned roles, **Query, Key, and Value**, so a word can search for one thing while advertising another.
 
 ---
 
