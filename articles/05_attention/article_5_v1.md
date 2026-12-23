@@ -42,7 +42,7 @@ So each token must look at **every** token, however far away, and decide how muc
 
 Think of each word as one row of a small table, like a pandas DataFrame with four columns: `[Money, Water, Action, Person]`. Each number says how strongly the word has that feature.
 
-Real models use hundreds or thousands of columns that they learn on their own. We use 4 readable ones so you can check every step. We also drop "the" and "a" to keep each sentence at six words, and leave `PE` out of the arithmetic.
+In a real model these columns are the embedding dimensions: hundreds or thousands of them, learned during training. We use 4 readable ones so you can check every step. We also drop "the" and "a" to keep each sentence at six words, and leave `PE` out of the arithmetic.
 
 **A warning:** these column names are labels we invented to make the arithmetic checkable. In a real model the columns are numbers learned during training. None is labelled Money or Water, and no single column means anything on its own. The meaning lives in the pattern across all of them.
 
@@ -71,7 +71,7 @@ river   | [  0.0,   2.0,   0.1,    0.0  ]
 
 Read the table like this: `rupees` has a big Money number and no Water. `river` is the opposite. `bank` has `1.0` in both, half money and half water, so on its own it cannot say which meaning is meant. That is the whole problem, in numbers. Here is where attention takes us:
 
-![Same static bank row goes in, leaning Money in Sentence A and Water in Sentence B after attention](assets/01_same_bank_problem.png)
+![One word vector in, two different meanings out](assets/01_one_in_two_out.png)
 *Figure 1. The bars are feature values from the table, not similarities. The same `bank` row goes in, and after one attention step it leans Money in Sentence A and Water in Sentence B.*
 
 ---
@@ -113,7 +113,7 @@ new_X[i] = Σ_j weight(i, j) × X[j]
 
 Multiply each row by its percentage and add them up. `bank`'s Money rises from `1.00` to `1.33`, and its Water falls from `1.00` to `0.23`.
 
-![Left: bank's share of attention across Sentence A. Right: bank's feature values before and after blending](assets/02_bank_weights_and_blend.png)
+![How bank reads riya paid 500 rupees at bank](assets/02_bank_reads_sentence_a.png)
 *Figure 2. Left: each word's share of `bank`'s attention (shares add up to `100%`). Right: the blend changes `bank`'s feature values, the same kind of numbers as in the table.*
 
 ---
@@ -132,7 +132,7 @@ If you know pandas or sklearn: this is a weighted average, like `np.average(valu
 
 Each row of that table is one word asking for context, and each row adds up to `100%`. The `bank` row is the one we traced. Here it is for both sentences.
 
-![Two bar charts of where bank looks in Sentence A versus Sentence B](assets/03_bank_attention_bars.png)
+![Same word, different neighbours: where bank looks](assets/03_where_bank_looks.png)
 *Figure 3. The same word looks at different neighbours in each sentence. Coloured bars mark the clue words.*
 
 The Colab notebook draws every row of the full 6 × 6 table as a heatmap, so you can see all six words doing this at once.

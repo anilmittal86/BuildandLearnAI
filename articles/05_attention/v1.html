@@ -7,7 +7,7 @@
   <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/v1.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Article 5: Attention: How Words Read Each Other for Context">
-  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/01_same_bank_problem.png">
+  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/01_one_in_two_out.png">
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
@@ -68,7 +68,7 @@
 <hr>
 <h2>Four Features, So You Can Check the Math</h2>
 <p>Think of each word as one row of a small table, like a pandas DataFrame with four columns: <code>[Money, Water, Action, Person]</code>. Each number says how strongly the word has that feature.</p>
-<p>Real models use hundreds or thousands of columns that they learn on their own. We use 4 readable ones so you can check every step. We also drop &quot;the&quot; and &quot;a&quot; to keep each sentence at six words, and leave <code>PE</code> out of the arithmetic.</p>
+<p>In a real model these columns are the embedding dimensions: hundreds or thousands of them, learned during training. We use 4 readable ones so you can check every step. We also drop &quot;the&quot; and &quot;a&quot; to keep each sentence at six words, and leave <code>PE</code> out of the arithmetic.</p>
 <p><strong>A warning:</strong> these column names are labels we invented to make the arithmetic checkable. In a real model the columns are numbers learned during training. None is labelled Money or Water, and no single column means anything on its own. The meaning lives in the pattern across all of them.</p>
 <p>Here is Sentence A:</p>
 <pre><code class="language-text">Token   | [ Money, Water, Action, Person ]
@@ -85,7 +85,7 @@ muddy   | [  0.0,   1.7,   0.1,    0.0  ]
 river   | [  0.0,   2.0,   0.1,    0.0  ]</code></pre>
 <p><strong>Shape:</strong> 6 tokens × 4 features. Each row is one token and each column is one feature, so rows and columns are different things. In a real model this table is tokens × <code>d_model</code>, for example 6 × 768, and its columns come mostly from the learned embeddings.</p>
 <p>Read the table like this: <code>rupees</code> has a big Money number and no Water. <code>river</code> is the opposite. <code>bank</code> has <code>1.0</code> in both, half money and half water, so on its own it cannot say which meaning is meant. That is the whole problem, in numbers. Here is where attention takes us:</p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/01_same_bank_problem.png" alt="Same static bank row goes in, leaning Money in Sentence A and Water in Sentence B after attention"><figcaption>Figure 1. The bars are feature values from the table, not similarities. The same <code>bank</code> row goes in, and after one attention step it leans Money in Sentence A and Water in Sentence B.</figcaption></figure>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/01_one_in_two_out.png" alt="One word vector in, two different meanings out"><figcaption>Figure 1. The bars are feature values from the table, not similarities. The same <code>bank</code> row goes in, and after one attention step it leans Money in Sentence A and Water in Sentence B.</figcaption></figure>
 <hr>
 <h2>Step by Step: How <code>bank</code> Reads Sentence A</h2>
 <h3>1. Score relevance (scaled dot product)</h3>
@@ -106,7 +106,7 @@ bank   : (1.0×1.0 + 1.0×1.0) / 2 = 1.00</code></pre>
 <h3>3. Blend the vectors (weighted sum)</h3>
 <pre><code class="language-text">new_X[i] = Σ_j weight(i, j) × X[j]</code></pre>
 <p>Multiply each row by its percentage and add them up. <code>bank</code>&#x27;s Money rises from <code>1.00</code> to <code>1.33</code>, and its Water falls from <code>1.00</code> to <code>0.23</code>.</p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/02_bank_weights_and_blend.png" alt="Left: bank&#x27;s share of attention across Sentence A. Right: bank&#x27;s feature values before and after blending"><figcaption>Figure 2. Left: each word&#x27;s share of <code>bank</code>&#x27;s attention (shares add up to <code>100%</code>). Right: the blend changes <code>bank</code>&#x27;s feature values, the same kind of numbers as in the table.</figcaption></figure>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/02_bank_reads_sentence_a.png" alt="How bank reads riya paid 500 rupees at bank"><figcaption>Figure 2. Left: each word&#x27;s share of <code>bank</code>&#x27;s attention (shares add up to <code>100%</code>). Right: the blend changes <code>bank</code>&#x27;s feature values, the same kind of numbers as in the table.</figcaption></figure>
 <hr>
 <h2>Every Word Reads Every Word at Once</h2>
 <p>A Transformer runs those three steps for all six words together, in one matrix formula:</p>
@@ -114,7 +114,7 @@ bank   : (1.0×1.0 + 1.0×1.0) / 2 = 1.00</code></pre>
 <p>The shapes: <code>X</code> is (6 tokens × 4 features) and <code>X.T</code> is (4 features × 6 tokens). Multiplying them gives a (6 tokens × 6 tokens) table. This is the only place where rows and columns are both tokens: row <em>i</em>, column <em>j</em> says how much token <em>i</em> looks at token <em>j</em>.</p>
 <p>If you know pandas or sklearn: this is a weighted average, like <code>np.average(values, weights=w)</code>. The only difference is that the weights <code>w</code> are computed from similarity instead of being fixed.</p>
 <p>Each row of that table is one word asking for context, and each row adds up to <code>100%</code>. The <code>bank</code> row is the one we traced. Here it is for both sentences.</p>
-<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/03_bank_attention_bars.png" alt="Two bar charts of where bank looks in Sentence A versus Sentence B"><figcaption>Figure 3. The same word looks at different neighbours in each sentence. Coloured bars mark the clue words.</figcaption></figure>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/03_where_bank_looks.png" alt="Same word, different neighbours: where bank looks"><figcaption>Figure 3. The same word looks at different neighbours in each sentence. Coloured bars mark the clue words.</figcaption></figure>
 <p>The Colab notebook draws every row of the full 6 × 6 table as a heatmap, so you can see all six words doing this at once.</p>
 <hr>
 <h2>Core Self-Attention in NumPy</h2>
