@@ -95,7 +95,9 @@ bank   : (1.0×1.0 + 1.0×1.0) / 2 = 1.00
 
 **What `i` and `j` mean:** `i` is the token doing the looking, and `j` is each token it looks at. In this walkthrough `i` is `bank`, and `j` goes through all six tokens in the sentence, including `bank` itself. Repeat this with every token as `i` and you get the full 6 × 6 table.
 
-A dot product multiplies matching columns and adds them up, so it asks: how much do these two words have in common? `bank` and `rupees` both have Money, so the score is high. `bank` and `riya` share almost nothing, so it is low. Dividing by `√d` stops scores from growing too large in wide models, where training would otherwise stall.
+A dot product multiplies matching columns and adds them up, so it asks: how much do these two words have in common? `bank` and `rupees` both have Money, so the score is high. `bank` and `riya` share almost nothing, so it is low.
+
+Dividing by `√d` stops scores from growing too large in wide models, where training would otherwise stall.
 
 ### 2. Turn scores into percentages (`softmax`)
 

@@ -99,7 +99,8 @@ at     : (1.0×0.1 + 1.0×0.1) / 2 = 0.10
 riya   : (1.0×0.1 + 1.0×0.0) / 2 = 0.05
 bank   : (1.0×1.0 + 1.0×1.0) / 2 = 1.00</code></pre>
 <p><strong>What <code>i</code> and <code>j</code> mean:</strong> <code>i</code> is the token doing the looking, and <code>j</code> is each token it looks at. In this walkthrough <code>i</code> is <code>bank</code>, and <code>j</code> goes through all six tokens in the sentence, including <code>bank</code> itself. Repeat this with every token as <code>i</code> and you get the full 6 × 6 table.</p>
-<p>A dot product multiplies matching columns and adds them up, so it asks: how much do these two words have in common? <code>bank</code> and <code>rupees</code> both have Money, so the score is high. <code>bank</code> and <code>riya</code> share almost nothing, so it is low. Dividing by <code>√d</code> stops scores from growing too large in wide models, where training would otherwise stall.</p>
+<p>A dot product multiplies matching columns and adds them up, so it asks: how much do these two words have in common? <code>bank</code> and <code>rupees</code> both have Money, so the score is high. <code>bank</code> and <code>riya</code> share almost nothing, so it is low.</p>
+<p>Dividing by <code>√d</code> stops scores from growing too large in wide models, where training would otherwise stall.</p>
 <h3>2. Turn scores into percentages (<code>softmax</code>)</h3>
 <pre><code class="language-text">weight(i, j) = exp(score(i, j)) / Σ_k exp(score(i, k))</code></pre>
 <p><code>exp</code> makes every value positive, and dividing by the total makes the row add up to <code>100%</code>. <code>paid</code> (<code>18.1%</code>), <code>500</code> (<code>20.0%</code>), and <code>rupees</code> (<code>22.1%</code>) take <code>60.2%</code> of <code>bank</code>&#x27;s attention. <code>riya</code> (<code>8.6%</code>) and <code>at</code> (<code>9.0%</code>) get little. (More on <code>softmax</code> in Part 7.)</p>
