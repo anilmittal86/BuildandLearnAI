@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Article 6: Q, K, and V: Why Attention Splits Every Word Into Three Roles — Build and Learn AI</title>
+  <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/06_qkv/v1.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Article 6: Q, K, and V: Why Attention Splits Every Word Into Three Roles">
+  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/06_qkv/assets/01_one_word_three_roles.png">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 0 20px;
+      color: #0F172A;
+      background: #FFFFFF;
+      line-height: 1.7;
+      font-size: 18px;
+    }
+    .kicker {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: #0284C7;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 2.1em; line-height: 1.2; margin-top: 0; }
+    h2 { font-size: 1.45em; margin-top: 2em; }
+    figure { margin: 28px 0; text-align: center; }
+    figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #E2E8F0; }
+    figcaption { font-size: 14px; color: #64748B; margin-top: 8px; }
+    blockquote { border-left: 3px solid #0EA5E9; margin: 24px 0; padding: 8px 18px; color: #334155; background: #F8FAFC; }
+    code { background: #F1F5F9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    pre { background: #0F172A; color: #F8FAFC; padding: 16px 20px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.5; margin: 22px 0; }
+    pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+    hr { border: 0; border-top: 1px solid #E2E8F0; margin: 32px 0; }
+    a { color: #0284C7; }
+  </style>
+</head>
+<body>
+  <article>
+<p class="kicker"><strong>BUILD AND LEARN AI · PART 6</strong></p>
+<h1>Article 6: Q, K, and V: Why Attention Splits Every Word Into Three Roles</h1>
+<p><em>Build and Learn AI, Part 6. You can read this on its own, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
+<p>At the end of <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/v1.html">Part 5</a>, our simple self-attention worked on <code>bank</code>, but it hit three walls:</p>
+<ul>
+<li><strong>One row did every job.</strong> The same row of <code>X</code> asked for clues, advertised what it held, and got blended into other words.</li>
+<li><strong>Words favoured themselves.</strong> In Sentence A, <code>paid</code> gave <strong><code>55%</code></strong> of its attention to itself and only <strong><code>4%</code></strong> to <code>riya</code> (the person who actually paid!).</li>
+<li><strong>Nothing could be learned.</strong> There were zero trainable weights to improve the scores.</li>
+</ul>
+<p>To fix all three, Transformers split every word row into three separate vectors: <strong>Query (<code>Q</code>)</strong>, <strong>Key (<code>K</code>)</strong>, and <strong>Value (<code>V</code>)</strong>.</p>
+<hr>
+<h2>The NoBroker Analogy: Search Filter, Listing Title, and Flat Details</h2>
+<p>Think about house-hunting on <strong>NoBroker</strong> or <strong>MagicBricks</strong>. Three completely different pieces of text are involved:</p>
+<ul>
+<li><strong>Query (<code>Q</code>) — your search filter:</strong> <em>&quot;2 BHK under ₹30k near Metro.&quot;</em> This is what you are <strong>looking for</strong>.</li>
+<li><strong>Key (<code>K</code>) — the listing headline:</strong> <em>&quot;2 BHK, ₹28k, Indiranagar.&quot;</em> This is the short tag a flat <strong>advertises</strong> so your filter can match it.</li>
+<li><strong>Value (<code>V</code>) — the full flat details:</strong> Floor plan, sunlight, landlord rules, photos, and gym. This is what you <strong>actually read and use</strong> once you click the match.</li>
+</ul>
+<p>If NoBroker forced your search filter, the headline, and the full flat details to be the exact same string (<code>X</code>), search would break. You want to <strong>match</strong> using <code>Q</code> and <code>K</code>, then <strong>collect</strong> the useful content from <code>V</code>.</p>
+<p>Attention does the exact same thing for every word in a sentence:</p>
+<ul>
+<li><strong><code>Q</code> (Query):</strong> What clue am I searching for right now?</li>
+<li><strong><code>K</code> (Key):</strong> What tag do I advertise so other words can find me?</li>
+<li><strong><code>V</code> (Value):</strong> If another word pays attention to me, what clean information do I hand over?</li>
+</ul>
+<hr>
+<h2>Two Shortcuts That Fail</h2>
+<ul>
+<li><strong>Reuse <code>X</code> for everything (Part 5).</strong> Because <code>paid</code> matches itself best, it puts <strong><code>55%</code></strong> of its attention on <code>paid</code> and misses <code>riya</code> (<strong><code>4%</code></strong>). Also, <code>X @ X.T</code> is always symmetric, so <code>paid → riya</code> and <code>riya → paid</code> are stuck at the exact same score (<code>0.36</code>).</li>
+<li><strong>Split <code>Q</code> and <code>K</code>, but drop <code>V</code>.</strong> Suppose a word boosts its <code>K</code> tag loudly so searchers can find it (like <code>riya</code> shouting <em>&quot;I AM A PERSON!&quot;</em>). If you blend <code>K</code> into the output, that inflated tag leaks into the final meaning too.</li>
+</ul>
+<p>Keeping <strong>all three</strong> (<code>Q</code>, <code>K</code>, and <code>V</code>) lets matching stay sharp without distorting the final meaning.</p>
+<hr>
+<h2>Same Table <code>X</code>, Plus Three Tiny Role Matrices</h2>
+<p>We reuse the exact same Sentence A table from Part 5: <code>&quot;riya paid 500 rupees at bank&quot;</code> (<code>6 tokens × 4 features</code>: <code>[Money, Water, Action, Person]</code>).</p>
+<p>To build <code>Q</code>, <code>K</code>, and <code>V</code>, we multiply <code>X</code> by three small trainable matrices: <strong><code>W_Q</code></strong>, <strong><code>W_K</code></strong>, and <strong><code>W_V</code></strong>. Each has shape <strong><code>4 × 3</code></strong>, turning 4 input features into 3 role columns (<code>[Money, Water, Person]</code>).</p>
+<p><strong>A warning:</strong> in a real model, <code>W_Q</code>, <code>W_K</code>, and <code>W_V</code> start random and are learned during training (for example, projecting <code>768</code> columns down to <code>d_k = 64</code>). Here we pick simple <code>0</code>, <code>1</code>, and <code>2</code> weights so you can trace every multiply in your head:</p>
+<pre><code class="language-text">W_Q (what to search for)     W_K (tag to advertise)       W_V (clean info to pass)
+         M  W  P                      M  W  P                      M  W  P
+Money  [ 1, 0, 0 ]           Money  [ 1, 0, 0 ]           Money  [ 1, 0, 0 ]
+Water  [ 0, 1, 0 ]           Water  [ 0, 1, 0 ]           Water  [ 0, 1, 0 ]
+Action [ 0, 0, 1 ]           Action [ 0, 0, 0 ]           Action [ 0, 0, 0 ]
+Person [ 0, 0, 0 ]           Person [ 0, 0, 2 ]           Person [ 0, 0, 1 ]</code></pre>
+<p>Look at just two rows to see the whole idea:</p>
+<ul>
+<li><strong><code>Action</code> row in <code>W_Q</code> is <code>[0, 0, 1]</code>:</strong> verbs like <code>paid</code> now <strong>ask for a Person</strong> (<em>&quot;who paid?&quot;</em>).</li>
+<li><strong><code>Person</code> row is <code>2</code> in <code>W_K</code>, but <code>1</code> in <code>W_V</code>:</strong> <code>riya</code> advertises a <strong>loud Person tag</strong> so <code>paid</code> can spot her, yet hands over her <strong>normal-scale</strong> Person value (<code>2.0</code>, not <code>4.0</code>).</li>
+</ul>
+<p>Multiply <code>X</code> (<code>6 × 4</code>) by each matrix (<code>4 × 3</code>) to get <code>Q</code>, <code>K</code>, and <code>V</code> (all <code>6 × 3</code>):</p>
+<pre><code class="language-text">Q = X @ W_Q                  K = X @ W_K                  V = X @ W_V
+         [ M,   W,   P ]              [ M,   W,   P ]              [ M,   W,   P ]
+riya     [ 0.1, 0.0, 0.2 ]   riya     [ 0.1, 0.0, 4.0 ]   riya     [ 0.1, 0.0, 2.0 ]
+paid     [ 1.6, 0.0, 1.8 ]   paid     [ 1.6, 0.0, 0.2 ]   paid     [ 1.6, 0.0, 0.1 ]
+500      [ 1.8, 0.0, 0.1 ]   500      [ 1.8, 0.0, 0.0 ]   500      [ 1.8, 0.0, 0.0 ]
+rupees   [ 2.0, 0.0, 0.1 ]   rupees   [ 2.0, 0.0, 0.0 ]   rupees   [ 2.0, 0.0, 0.0 ]
+at       [ 0.1, 0.1, 0.1 ]   at       [ 0.1, 0.1, 0.2 ]   at       [ 0.1, 0.1, 0.1 ]
+bank     [ 1.0, 1.0, 0.0 ]   bank     [ 1.0, 1.0, 0.0 ]   bank     [ 1.0, 1.0, 0.0 ]</code></pre>
+<p>Watch the single row for <strong><code>paid</code></strong> split into three distinct jobs below:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/06_qkv/assets/01_one_word_three_roles.png" alt="One word row paid splits into three separate roles: Q, K, and V"><figcaption>Figure 1. Same input row <code>X[&quot;paid&quot;]</code>, multiplied by <code>W_Q</code>, <code>W_K</code>, and <code>W_V</code>. Its Query searches for Money and Person, its Key barely advertises Person, and its Value passes clean Money content.</figcaption></figure>
+<hr>
+<h2>Step by Step: How <code>paid</code> Finds Who Paid (<code>riya</code>)</h2>
+<p>Now run the exact same three attention steps from Part 5, except <strong><code>Q</code> asks</strong>, <strong><code>K</code> answers</strong>, and <strong><code>V</code> gets blended</strong>. Notice the width of <code>Q</code> and <code>K</code> is <strong><code>d_k = 3</code></strong>, so we divide by <strong><code>√3 ≈ 1.732</code></strong> (not <code>√4</code>).</p>
+<h3>1. Score every Query against every Key</h3>
+<p>Take the dot product of <code>Q[&quot;paid&quot;]</code> (<code>[1.6, 0.0, 1.8]</code>) with every row of <code>K</code>, then divide by <code>√3</code>:</p>
+<pre><code class="language-text">score(i, j) = (Q[i] · K[j]) / √d_k
+
+riya   : (1.6×0.1 + 0.0×0.0 + 1.8×4.0) / √3 = 4.25
+rupees : (1.6×2.0 + 0.0×0.0 + 1.8×0.0) / √3 = 1.85
+paid   : (1.6×1.6 + 0.0×0.0 + 1.8×0.2) / √3 = 1.69
+500    : (1.6×1.8 + 0.0×0.0 + 1.8×0.0) / √3 = 1.66
+bank   : (1.6×1.0 + 0.0×1.0 + 1.8×0.0) / √3 = 0.92
+at     : (1.6×0.1 + 0.0×0.1 + 1.8×0.2) / √3 = 0.30</code></pre>
+<p>Look at <strong><code>riya</code></strong>: her strong Key (<code>4.0</code>) matches <code>paid</code>&#x27;s Query (<code>1.8</code>) to produce <strong><code>4.25</code></strong>, easily beating <code>paid</code>&#x27;s match with itself (<code>1.69</code>).</p>
+<h3>2. Turn scores into percentages (<code>softmax</code>)</h3>
+<p>Passing that row through <code>softmax</code> turns those scores into percentages summing to <code>100%</code>:</p>
+<ul>
+<li><strong><code>riya</code>:</strong> <strong><code>77.0%</code></strong> <em>(up from <code>4.3%</code> in Part 5!)</em></li>
+<li><strong><code>paid</code>:</strong> <strong><code>5.9%</code></strong> <em>(down from <code>55.1%</code> in Part 5!)</em></li>
+<li><strong><code>rupees</code>:</strong> <code>7.0%</code>, <strong><code>500</code>:</strong> <code>5.8%</code>, <strong><code>bank</code>:</strong> <code>2.8%</code>, <strong><code>at</code>:</strong> <code>1.5%</code></li>
+</ul>
+<p>Compare <code>paid</code> in Part 5 versus Part 6 directly below:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/06_qkv/assets/02_paid_before_after_qkv.png" alt="Where paid looks in Part 5 versus Part 6 with Q, K, and V"><figcaption>Figure 2. Left (Part 5): using one row <code>X</code> made <code>paid</code> stare at itself (<code>55%</code>). Right (Part 6): <code>Q</code> and <code>K</code> let <code>paid</code> ask &quot;who paid?&quot; and put <code>77%</code> on <code>riya</code>.</figcaption></figure>
+<h3>3. Blend <code>V</code> (NOT <code>K</code>!)</h3>
+<p>Multiply those percentages by <strong><code>V</code></strong> (<code>out[1] = Σ_j weight[1, j] × V[j]</code>):</p>
+<ul>
+<li><strong>Using <code>V</code> (correct):</strong> <code>new_paid = [0.45, 0.03, 1.55]</code> (<code>Money, Water, Person</code>). <code>paid</code> now knows <strong>who paid</strong> (<code>Person</code> jumped from <code>0.10</code> to <code>1.55</code>)!</li>
+<li><strong>If we had reused <code>K</code> instead:</strong> <code>new_paid = [0.45, 0.03, 3.10]</code>. <code>riya</code>&#x27;s amplified search tag (<code>4.0</code>) would have doubled the Person value into the output.</li>
+</ul>
+<hr>
+<h2>Why <code>Q @ K.T</code> Breaks the Symmetry Trap</h2>
+<p>Check the score in both directions between <code>paid</code> and <code>riya</code>. In Part 5, <code>X @ X.T</code> forced both directions to tie at <strong><code>0.36</code></strong>. With <code>Q @ K.T</code>, direction now matters:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/06_qkv/assets/03_asymmetric_scores.png" alt="Q and K break the symmetry trap between paid and riya"><figcaption>Figure 3. Left (Part 5): <code>X @ X.T</code> is always symmetric, forcing <code>paid → riya</code> and <code>riya → paid</code> to tie at <code>0.36</code>. Right (Part 6): <code>paid</code> strongly needs <code>riya</code> (<code>4.25</code>), while <code>riya</code> barely checks <code>paid</code> (<code>0.12</code>).</figcaption></figure>
+<p>That gives us the famous <strong>Scaled Dot-Product Attention</strong> formula from the 2017 Transformer paper:</p>
+<pre><code class="language-text">Attention(Q, K, V) = softmax((Q @ K.T) / √d_k) @ V</code></pre>
+<p>Read it from the inside out:</p>
+<ul>
+<li><strong>Project:</strong> <code>Q = X @ W_Q</code>, <code>K = X @ W_K</code>, <code>V = X @ W_V</code> (all <code>6 × 3</code>).</li>
+<li><strong>Score:</strong> <code>(Q @ K.T) / √d_k</code> produces a <code>(6 × 6)</code> directional score table (<code>Q</code> rows asking, <code>K</code> columns answering).</li>
+<li><strong>Blend:</strong> <code>softmax(...)</code> converts each row to <code>100%</code>, and <code>@ V</code> produces the <code>(6 × 3)</code> output.</li>
+</ul>
+<hr>
+<h2>Core Q, K, and V Attention in NumPy</h2>
+<pre><code class="language-python">import numpy as np  # Load NumPy for matrix multiplies and math
+
+def softmax(x, axis=-1):  # Turn scores into percentages summing to 100%
+    shifted = x - np.max(x, axis=axis, keepdims=True)  # keeps exp() safe
+    exps = np.exp(shifted)  # bigger score -&gt; bigger positive value
+    return exps / np.sum(exps, axis=axis, keepdims=True)  # rows sum to 1
+
+def qkv_attention(X, W_Q, W_K, W_V):  # Scaled dot-product attention with Q, K, V
+    Q = X @ W_Q  # (6 x 3) what each token searches for
+    K = X @ W_K  # (6 x 3) what tag each token advertises
+    V = X @ W_V  # (6 x 3) clean info each token passes along
+    d_k = K.shape[1]  # Role width (3 here, NOT 4)
+    scores = (Q @ K.T) / np.sqrt(d_k)  # Step 1: score every Query vs. Key
+    weights = softmax(scores, axis=-1)  # Step 2: percentages summing to 100%
+    out = weights @ V  # Step 3: blend Values (not Keys)
+    return Q, K, V, scores, weights, out  # Return roles, weights, and output</code></pre>
+<p>Notice <code>d_k = K.shape[1]</code>, which is <code>3</code> here (the width of <code>Q</code> and <code>K</code>), not <code>X.shape[1]</code> (<code>4</code>).</p>
+<hr>
+<h2>Build and Learn: Run Q, K, and V in Colab (15 Minutes or Less)</h2>
+<p>No GPU is needed.</p>
+<p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/06_qkv/06_qkv.ipynb">Open in Google Colab</a></strong></p>
+<p>Run the cells from top to bottom with Shift + Enter:</p>
+<ol>
+<li><strong>Setup (collapsed):</strong> hides the plotting helpers.</li>
+<li><strong>Same <code>X</code> + <code>W_Q</code>, <code>W_K</code>, <code>W_V</code>:</strong> define the three tiny <code>4 × 3</code> matrices.</li>
+<li><strong>Run <code>qkv_attention</code>:</strong> see <code>paid → riya</code> jump from <code>4.3%</code> to <code>77.0%</code>, and <code>paid</code>&#x27;s score become asymmetric (<code>4.25</code> vs. <code>0.12</code>).</li>
+<li><strong>Plot Figures 1–3:</strong> plus a bonus full <code>6 × 6</code> heatmap for all six words.</li>
+<li><strong>Try it yourself:</strong> change <code>person_key_boost</code> from <code>0</code> to <code>4</code> (<code>0</code> collapses <code>paid → riya</code> down to <code>5.3%</code>, and restores symmetric <code>0.09</code> vs. <code>0.09</code> scores!).</li>
+</ol>
+<hr>
+<h2>The Simple Takeaway</h2>
+<ul>
+<li><strong>Three roles beat one vector.</strong> <code>Q</code> searches, <code>K</code> advertises a matching tag, and <code>V</code> carries the clean meaning that gets blended.</li>
+<li><strong>Direction now matters.</strong> <code>Q @ K.T</code> is asymmetric, so <code>paid</code> can search for <code>riya</code> (<code>4.25</code>) without forcing <code>riya</code> to stare back (<code>0.12</code>).</li>
+<li><strong>Training learns what to look for.</strong> By adjusting <code>W_Q</code>, <code>W_K</code>, and <code>W_V</code>, the model decides its own matching rules instead of relying on raw word overlap.</li>
+</ul>
+<h2>What&#x27;s Still Broken?</h2>
+<p>We fixed the single-vector bottleneck, yet we still treated <strong><code>softmax</code></strong> like a black box:</p>
+<ul>
+<li><strong>Extreme scores crush every other word.</strong> Without scaling by <code>√d_k</code>, a score of <code>40</code> instead of <code>4.25</code> pushes <code>softmax</code> to <code>100%</code> on one word and <code>0%</code> everywhere else, freezing learning.</li>
+<li><strong>Huge numbers crash <code>exp()</code>.</strong> Skip subtracting the row maximum, and <code>np.exp(1000)</code> overflows straight to <code>inf</code> or <code>NaN</code>.</li>
+<li><strong>No control over sharpness.</strong> Sometimes you want sharp focus on one clue; other times you want a softer spread across several words.</li>
+</ul>
+<p>In <strong>Part 7</strong>, we open up <strong>Softmax</strong>: why <code>exp()</code> works, why <code>√d_k</code> scaling keeps gradients alive, and how <strong>temperature</strong> dials focus from sharp to smooth.</p>
+<hr>
+<blockquote><p><strong>Read the full series:</strong> <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI — Complete Reading List</a><br>
+<strong>Up next (Part 7):</strong> Softmax — How raw attention scores become safe, sharp, or smooth percentages (and why <code>√d_k</code> keeps training from freezing).</p></blockquote>
+  </article>
+</body>
+</html>

@@ -47,6 +47,11 @@ ARTICLES = [
         "md": "article_5_v1.md",
         "part": "Part 5",
     },
+    {
+        "dir": "articles/06_qkv",
+        "md": "article_6_v1.md",
+        "part": "Part 6",
+    },
 ]
 
 
@@ -85,6 +90,11 @@ ARTICLES_V1 = [
         "dir": "articles/05_attention",
         "md": "article_5_v1.md",
         "part": "Part 5",
+    },
+    {
+        "dir": "articles/06_qkv",
+        "md": "article_6_v1.md",
+        "part": "Part 6",
     },
 ]
 
