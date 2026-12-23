@@ -92,6 +92,10 @@ This series is a living project and will be updated as we go along. Agents shoul
   1. **Intuition first (1–2 sentences):** State clearly what problem the formula solves in plain English.
   2. **Clean formula:** Show the exact mathematical expression cleanly.
   3. **Plain-English reading (1–2 sentences):** Explain what happens at the extremes (e.g., when a score is high vs. low) and what each variable controls.
+* **Spell out indices, shapes & honesty caveats (Part 5 Benchmark):**
+  * Show why naive shortcuts fail first (e.g., *"Two Simple Ideas That Fail"*) before introducing the real mechanism.
+  * Define every index (`i`, `j`, `k`), distinguish whole rows (`X[j]`) from single entries (`X[j, k]`), state matrix shapes (`tokens × features` vs. `tokens × tokens`), and walk through nested matrix formulas from the inside out.
+  * Use DataFrame-style toy tables to make math hand-checkable, include a clear warning whenever column labels are invented for teaching, and verify **every** printed cell in Python.
 
 ### Core Code in Articles
 * Concise Python/NumPy snippets (≤25 lines) are welcome inside `.md` drafts whenever they build real ML-engineer intuition.
@@ -115,11 +119,11 @@ While every Colab notebook must still run standalone from top to bottom, carry t
 * *Building Blocks Arc (#5–#14):* Incrementally add each component onto the previous layer's logic until a complete Transformer block is assembled in #14.
 * *Agents Arc (#34–#41):* Incrementally evolve the WhatsApp-style expense parser (#34) into a RAG-enabled (#35), tool-calling (#36), ReAct (#37), persistent-memory (#38), multimodal (#41) agent.
 
-### Visualize Everything Possible
+### Visualize Everything Possible (Minimalist Part 5 Benchmark)
 Always create useful, clean visualizations whenever a concept can be seen rather than just read:
-* Use simple plots, heatmaps, bar charts, or diagrams (e.g., via `matplotlib`, clean SVGs, or interactive HTML/Mermaid) to show *what is actually happening* inside the model—such as attention weights, token splits, embedding clusters, activation curves, loss curves, memory footprints, or agent execution flowcharts.
-* Keep visuals uncluttered: use clear titles, plain-English axis labels, high contrast, and brief annotations pointing out the "aha!" moment so they can be dropped directly into Medium articles.
-* Ensure chart titles, axis labels, and captions match the exact terminology used in the article prose.
+* **Show enough information, not too much:** Put the chart on a clean `#FFFFFF` canvas showing *only* the bars/features needed to make the point (e.g., `Money` and `Water` only for the `bank` split). Keep denser full-matrix heatmaps or extra breakdowns in the Colab notebook as bonus visuals.
+* **Connect prose directly to every image:** Never drop a chart after an unrelated paragraph. Introduce what the reader is about to look at in the 1–2 lines right above the image, use simple action arrows and clear color contrast, and keep captions aligned word for word with the chart.
+* Ensure chart titles, axis labels, and captions match the exact terminology used in the article prose, with zero UI/screenshot chrome.
 * Save high-res PNGs (300 DPI) into an `assets/` folder for the article, and display them inline in the Colab notebook.
 
 ## 8. Medium Publication & Series Formatting
@@ -128,6 +132,7 @@ This series is published under our own dedicated **Build and Learn AI** Medium P
 
 * **Kicker (Above the Title):** Always include a kicker line at the very top of the draft in the format:
   `BUILD AND LEARN AI · PART [X]`
+* **Title Format (H1):** Match the Medium Reading List format: `# Article [X]: [Title]` (Part 0 opener keeps its standalone welcome title).
 * **Standalone Intro Note (Top of Article):** Include a brief, italicized 1-line pointer right under the title/subtitle so readers arriving mid-series aren't lost:
   *Part \[X\] of Build and Learn AI — you can read this on its own, or start from the [Build and Learn AI Reading List](https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4).*
 * **Series Footer (Bottom of Article):** End every draft with the official Medium List link and a short teaser for the next article:
@@ -142,5 +147,6 @@ Before finalizing any article draft or Colab notebook, verify:
 2. **Hard Paragraph Cap:** Every paragraph is **2–3 lines max (~45–55 words)**; any 4+ line block (especially in math or architecture sections) is split into shorter paragraphs or bullets.
 3. **Authentic Analogies & Terminology Sync:** Every analogy maps cleanly to everyday Indian life and the actual underlying math (zero Western templates). Prose, `#` code comments, image captions, chart titles, and Colab Markdown cells all use the exact same terminology with zero leftover metaphor terms.
 4. **3-Step Math & Concise Code:** Every formula follows *Intuition → Formula → Plain-English Reading*, and any included code (≤25 lines) focuses on *why* each step exists (no plotting boilerplate or terminal dumps).
-5. **Continuity & Hero Sentence:** Connects to the limitation from Part $N-1$, uses *"Riya paid 500 rupees at the bank."* where applicable, and closes with the 3-sentence **"What's Still Broken?"** bridge to Part $N+1$.
-6. **Colab-Ready:** The `.ipynb` runs top-to-bottom in under 30 minutes, hides boilerplate in collapsed form cells, saves 300 DPI PNGs to `assets/`, and ends with a "Try It Yourself!" cell.
+5. **Continuity & Hero Sentence:** Connects to the limitation from Part $N-1$, uses *"Riya paid 500 rupees at the bank."* where applicable, and closes with a crisp **"What's Still Broken?"** bridge (short 3-sentence box or 3 concrete weakness bullets + Part $N+1$ line).
+6. **Minimalist Charts & Prose Alignment:** Every embedded chart sits on a clean white canvas showing only what matters for the point, is introduced directly by the lines right above it, and matches prose/captions verbatim (denser heatmaps go in Colab).
+7. **Colab-Ready:** The `.ipynb` runs top-to-bottom in under 30 minutes, hides boilerplate in collapsed form cells, saves 300 DPI PNGs to `assets/`, and ends with a "Try It Yourself!" cell.
