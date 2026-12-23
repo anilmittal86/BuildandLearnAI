@@ -44,13 +44,13 @@
 <p class="kicker"><strong>BUILD AND LEARN AI · PART 5</strong></p>
 <h1>Article 5: Attention: How Words Read Each Other for Context</h1>
 <p><em>Build and Learn AI, Part 5. You can read this on its own, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
-<p>At the end of <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/">Part 4</a>, every token carried its meaning vector <code>E</code> and its seat tag <code>PE</code> inside <code>X = E + PE</code>. Yet each row still sat alone in its own seat.</p>
+<p>At the end of <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/04_positional_encodings/">Part 4</a>, every token carried its meaning vector <code>E</code> and its seat tag <code>PE</code> inside <code>X = E + PE</code>. Yet each word (row) still sat alone in its own seat.</p>
 <p>Look at two everyday sentences containing <code>bank</code>:</p>
 <ul>
 <li><strong>Sentence A:</strong> <em>&quot;Riya paid 500 rupees at bank.&quot;</em> (a bank branch)</li>
 <li><strong>Sentence B:</strong> <em>&quot;Riya sat by muddy river bank.&quot;</em> (a riverbank)</li>
 </ul>
-<p>Look up <code>E[&#x27;bank&#x27;]</code> and you get exactly the same vector for both (the two <code>bank</code> vectors have cosine similarity <code>1.00</code>). <code>PE</code> only says <em>where</em> <code>bank</code> sits, and here it is the sixth word both times. To tell the two apart, tokens need to read each other. That is what <strong>attention</strong> does.</p>
+<p>Look up <code>E[&#x27;bank&#x27;]</code> and you get exactly the same vector for <code>bank</code> in both sentences (cosine similarity <code>1.00</code>). <code>PE</code> only says <em>where</em> <code>bank</code> sits, and here it is the sixth word both times. To tell the two apart, tokens need to read each other. That is what <strong>attention</strong> does.</p>
 <hr>
 <h2>The WhatsApp Group Chat: Why Context Needs Selective Focus</h2>
 <p>Imagine opening a busy office WhatsApp group and seeing one short message at the bottom: <em>&quot;Meet me at the bank.&quot;</em></p>
@@ -98,14 +98,42 @@ paid   : (1.0×1.6 + 1.0×0.0) / 2 = 0.80
 at     : (1.0×0.1 + 1.0×0.1) / 2 = 0.10
 riya   : (1.0×0.1 + 1.0×0.0) / 2 = 0.05
 bank   : (1.0×1.0 + 1.0×1.0) / 2 = 1.00</code></pre>
-<p>A dot product multiplies matching columns and adds them up, so it asks: how much do these two words have in common? <code>bank</code> and <code>rupees</code> both have Money, so the score is high. <code>bank</code> and <code>riya</code> share almost nothing, so it is low.</p>
-<p>Dividing by <code>√d</code> stops scores from growing too large in wide models, where training would otherwise stall.</p>
+<p><strong>What <code>i</code> and <code>j</code> mean:</strong> <code>i</code> is the token doing the looking, and <code>j</code> is each token it looks at. In this walkthrough <code>i</code> is <code>bank</code>, and <code>j</code> goes through all six tokens in the sentence, including <code>bank</code> itself. Repeat this with every token as <code>i</code> and you get the full 6 × 6 table.</p>
+<p>A dot product multiplies matching columns and adds them up, so it asks: how much do these two words have in common? <code>bank</code> and <code>rupees</code> both have Money, so the score is high. <code>bank</code> and <code>riya</code> share almost nothing, so it is low. Dividing by <code>√d</code> stops scores from growing too large in wide models, where training would otherwise stall.</p>
 <h3>2. Turn scores into percentages (<code>softmax</code>)</h3>
 <pre><code class="language-text">weight(i, j) = exp(score(i, j)) / Σ_k exp(score(i, k))</code></pre>
 <p><code>exp</code> makes every value positive, and dividing by the total makes the row add up to <code>100%</code>. <code>paid</code> (<code>18.1%</code>), <code>500</code> (<code>20.0%</code>), and <code>rupees</code> (<code>22.1%</code>) take <code>60.2%</code> of <code>bank</code>&#x27;s attention. <code>riya</code> (<code>8.6%</code>) and <code>at</code> (<code>9.0%</code>) get little. (More on <code>softmax</code> in Part 7.)</p>
 <h3>3. Blend the vectors (weighted sum)</h3>
 <pre><code class="language-text">new_X[i] = Σ_j weight(i, j) × X[j]</code></pre>
+<p><strong>Notation:</strong> <code>X[j]</code> is the whole row for token <code>j</code>, with all its features. It is not a single feature. One feature of that token is <code>X[j, k]</code>, where <code>k</code> is the column (for example Money). So <code>new_X[i]</code> is the complete new row for token <code>i</code>.</p>
 <p>Multiply each row by its percentage and add them up. <code>bank</code>&#x27;s Money rises from <code>1.00</code> to <code>1.33</code>, and its Water falls from <code>1.00</code> to <code>0.23</code>.</p>
+<p><strong>The full calculation for <code>bank</code>.</strong> The six weights are <code>0.086</code>, <code>0.181</code>, <code>0.200</code>, <code>0.221</code>, <code>0.090</code>, and <code>0.221</code>, in the order <code>riya, paid, 500, rupees, at, bank</code>. Each feature of the new <code>bank</code> is those six weights multiplied by that feature&#x27;s column and added up:</p>
+<pre><code class="language-text">Money  = 0.086×0.1 + 0.181×1.6 + 0.200×1.8 + 0.221×2.0 + 0.090×0.1 + 0.221×1.0
+       = 0.009 + 0.290 + 0.360 + 0.442 + 0.009 + 0.221 = 1.33
+Water  = 0.086×0.0 + 0.181×0.0 + 0.200×0.0 + 0.221×0.0 + 0.090×0.1 + 0.221×1.0
+       = 0.000 + 0.000 + 0.000 + 0.000 + 0.009 + 0.221 = 0.23
+Action = 0.086×0.2 + 0.181×1.8 + 0.200×0.1 + 0.221×0.1 + 0.090×0.1 + 0.221×0.0
+       = 0.017 + 0.326 + 0.020 + 0.022 + 0.009 + 0.000 = 0.39
+Person = 0.086×2.0 + 0.181×0.1 + 0.200×0.0 + 0.221×0.0 + 0.090×0.1 + 0.221×0.0
+       = 0.172 + 0.018 + 0.000 + 0.000 + 0.009 + 0.000 = 0.20</code></pre>
+<p><strong>The same thing for all six words.</strong> Each row of <code>W</code> is one word&#x27;s attention weights (steps 1 and 2), and each row of the result is that word&#x27;s new vector (<code>W @ X</code>):</p>
+<pre><code class="language-text">Weights W (rows add up to 1.0)
+         riya   paid   500   rupees   at     bank
+riya    0.565  0.107  0.082  0.083  0.084  0.078
+paid    0.043  0.551  0.139  0.163  0.036  0.067
+500     0.054  0.226  0.248  0.297  0.054  0.120
+rupees  0.047  0.227  0.255  0.311  0.047  0.114
+at      0.169  0.179  0.165  0.167  0.153  0.166
+bank    0.086  0.181  0.200  0.221  0.090  0.221
+
+New X = W @ X   [ Money, Water, Action, Person ]
+riya            [  0.63,  0.09,   0.33,   1.15 ]
+paid            [  1.53,  0.07,   1.03,   0.15 ]
+500             [  1.53,  0.13,   0.48,   0.14 ]
+rupees          [  1.57,  0.12,   0.48,   0.12 ]
+at              [  1.12,  0.18,   0.40,   0.37 ]
+bank            [  1.33,  0.23,   0.39,   0.20 ]</code></pre>
+<p>Every row is calculated the way <code>bank</code> was above: that row of <code>W</code> against the columns of <code>X</code>. For example, the new <code>riya</code> Money value is <code>0.565×0.1 + 0.107×1.6 + 0.082×1.8 + 0.083×2.0 + 0.084×0.1 + 0.078×1.0 = 0.63</code>.</p>
 <figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/05_attention/assets/02_bank_reads_sentence_a.png" alt="How bank reads riya paid 500 rupees at bank"><figcaption>Figure 2. Left: each word&#x27;s share of <code>bank</code>&#x27;s attention (shares add up to <code>100%</code>). Right: the blend changes <code>bank</code>&#x27;s feature values, the same kind of numbers as in the table.</figcaption></figure>
 <hr>
 <h2>Every Word Reads Every Word at Once</h2>

@@ -4,14 +4,14 @@ BUILD AND LEARN AI · PART 5
 
 *Build and Learn AI, Part 5. You can read this on its own, or start from the [Build and Learn AI Reading List](https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4).*
 
-At the end of [Part 4](../04_positional_encodings/article_4_v1.md), every token carried its meaning vector `E` and its seat tag `PE` inside `X = E + PE`. Yet each row still sat alone in its own seat.
+At the end of [Part 4](../04_positional_encodings/article_4_v1.md), every token carried its meaning vector `E` and its seat tag `PE` inside `X = E + PE`. Yet each word (row) still sat alone in its own seat.
 
 Look at two everyday sentences containing `bank`:
 
 * **Sentence A:** *"Riya paid 500 rupees at bank."* (a bank branch)
 * **Sentence B:** *"Riya sat by muddy river bank."* (a riverbank)
 
-Look up `E['bank']` and you get exactly the same vector for both (the two `bank` vectors have cosine similarity `1.00`). `PE` only says *where* `bank` sits, and here it is the sixth word both times. To tell the two apart, tokens need to read each other. That is what **attention** does.
+Look up `E['bank']` and you get exactly the same vector for `bank` in both sentences (cosine similarity `1.00`). `PE` only says *where* `bank` sits, and here it is the sixth word both times. To tell the two apart, tokens need to read each other. That is what **attention** does.
 
 ---
 
@@ -93,9 +93,9 @@ riya   : (1.0×0.1 + 1.0×0.0) / 2 = 0.05
 bank   : (1.0×1.0 + 1.0×1.0) / 2 = 1.00
 ```
 
-A dot product multiplies matching columns and adds them up, so it asks: how much do these two words have in common? `bank` and `rupees` both have Money, so the score is high. `bank` and `riya` share almost nothing, so it is low.
+**What `i` and `j` mean:** `i` is the token doing the looking, and `j` is each token it looks at. In this walkthrough `i` is `bank`, and `j` goes through all six tokens in the sentence, including `bank` itself. Repeat this with every token as `i` and you get the full 6 × 6 table.
 
-Dividing by `√d` stops scores from growing too large in wide models, where training would otherwise stall.
+A dot product multiplies matching columns and adds them up, so it asks: how much do these two words have in common? `bank` and `rupees` both have Money, so the score is high. `bank` and `riya` share almost nothing, so it is low. Dividing by `√d` stops scores from growing too large in wide models, where training would otherwise stall.
 
 ### 2. Turn scores into percentages (`softmax`)
 
@@ -111,7 +111,45 @@ weight(i, j) = exp(score(i, j)) / Σ_k exp(score(i, k))
 new_X[i] = Σ_j weight(i, j) × X[j]
 ```
 
+**Notation:** `X[j]` is the whole row for token `j`, with all its features. It is not a single feature. One feature of that token is `X[j, k]`, where `k` is the column (for example Money). So `new_X[i]` is the complete new row for token `i`.
+
 Multiply each row by its percentage and add them up. `bank`'s Money rises from `1.00` to `1.33`, and its Water falls from `1.00` to `0.23`.
+
+**The full calculation for `bank`.** The six weights are `0.086`, `0.181`, `0.200`, `0.221`, `0.090`, and `0.221`, in the order `riya, paid, 500, rupees, at, bank`. Each feature of the new `bank` is those six weights multiplied by that feature's column and added up:
+
+```text
+Money  = 0.086×0.1 + 0.181×1.6 + 0.200×1.8 + 0.221×2.0 + 0.090×0.1 + 0.221×1.0
+       = 0.009 + 0.290 + 0.360 + 0.442 + 0.009 + 0.221 = 1.33
+Water  = 0.086×0.0 + 0.181×0.0 + 0.200×0.0 + 0.221×0.0 + 0.090×0.1 + 0.221×1.0
+       = 0.000 + 0.000 + 0.000 + 0.000 + 0.009 + 0.221 = 0.23
+Action = 0.086×0.2 + 0.181×1.8 + 0.200×0.1 + 0.221×0.1 + 0.090×0.1 + 0.221×0.0
+       = 0.017 + 0.326 + 0.020 + 0.022 + 0.009 + 0.000 = 0.39
+Person = 0.086×2.0 + 0.181×0.1 + 0.200×0.0 + 0.221×0.0 + 0.090×0.1 + 0.221×0.0
+       = 0.172 + 0.018 + 0.000 + 0.000 + 0.009 + 0.000 = 0.20
+```
+
+**The same thing for all six words.** Each row of `W` is one word's attention weights (steps 1 and 2), and each row of the result is that word's new vector (`W @ X`):
+
+```text
+Weights W (rows add up to 1.0)
+         riya   paid   500   rupees   at     bank
+riya    0.565  0.107  0.082  0.083  0.084  0.078
+paid    0.043  0.551  0.139  0.163  0.036  0.067
+500     0.054  0.226  0.248  0.297  0.054  0.120
+rupees  0.047  0.227  0.255  0.311  0.047  0.114
+at      0.169  0.179  0.165  0.167  0.153  0.166
+bank    0.086  0.181  0.200  0.221  0.090  0.221
+
+New X = W @ X   [ Money, Water, Action, Person ]
+riya            [  0.63,  0.09,   0.33,   1.15 ]
+paid            [  1.53,  0.07,   1.03,   0.15 ]
+500             [  1.53,  0.13,   0.48,   0.14 ]
+rupees          [  1.57,  0.12,   0.48,   0.12 ]
+at              [  1.12,  0.18,   0.40,   0.37 ]
+bank            [  1.33,  0.23,   0.39,   0.20 ]
+```
+
+Every row is calculated the way `bank` was above: that row of `W` against the columns of `X`. For example, the new `riya` Money value is `0.565×0.1 + 0.107×1.6 + 0.082×1.8 + 0.083×2.0 + 0.084×0.1 + 0.078×1.0 = 0.63`.
 
 ![How bank reads riya paid 500 rupees at bank](assets/02_bank_reads_sentence_a.png)
 *Figure 2. Left: each word's share of `bank`'s attention (shares add up to `100%`). Right: the blend changes `bank`'s feature values, the same kind of numbers as in the table.*
