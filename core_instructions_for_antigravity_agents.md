@@ -75,10 +75,10 @@ This series is a living project and will be updated as we go along. Agents shoul
 
 * **0: Opener** — What is AI?
 * **1–4: Inputs** — Training data & tokens, BPE, Embeddings, Positional encodings
-* **5–14: Building Blocks** — Attention, Q/K/V, Softmax, Multi-head attention, Causal masking, Activation functions, Feed-forward layer, Residuals, Normalization, Transformer block
+* **5–14: Building Blocks** — Attention, Q/K/V, Multi-head attention, Causal masking, Activation functions, Feed-forward layer, Residuals, Normalization, Transformer block
 * **15–18: Architectures** — Encoder-only (BERT), Decoder-only (GPT), Encoder-decoder (T5), Mixture of Experts
 * **19–22: Training** — Loss functions, Backpropagation, Optimizers & learning rate, Pretraining/fine-tuning/RLHF
-* **23–24: Inference** — Sampling (temperature, top-p, top-k), Context window & KV cache
+* **23–24: Inference** — Softmax, sampling (temperature, top-p, top-k), Context window & KV cache
 * **25–28: Compute & Memory** — Parameters & scaling, FLOPs, Precision formats, VRAM
 * **29–32: Efficiency** — LoRA, Quantization, QLoRA, GGML & GGUF
 * **33: Finale** — One sentence, end to end

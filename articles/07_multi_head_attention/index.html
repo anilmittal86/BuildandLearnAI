@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Article 7: Multi-Head Attention: Reading One Sentence From Several Angles — Build and Learn AI</title>
+  <link rel="canonical" href="https://anilmittal86.github.io/BuildandLearnAI/articles/07_multi_head_attention/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Article 7: Multi-Head Attention: Reading One Sentence From Several Angles">
+  <meta property="og:image" content="https://anilmittal86.github.io/BuildandLearnAI/articles/07_multi_head_attention/assets/01_one_budget_vs_two_heads.png">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 0 20px;
+      color: #0F172A;
+      background: #FFFFFF;
+      line-height: 1.7;
+      font-size: 18px;
+    }
+    .kicker {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: #0284C7;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 2.1em; line-height: 1.2; margin-top: 0; }
+    h2 { font-size: 1.45em; margin-top: 2em; }
+    figure { margin: 28px 0; text-align: center; }
+    figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #E2E8F0; }
+    figcaption { font-size: 14px; color: #64748B; margin-top: 8px; }
+    blockquote { border-left: 3px solid #0EA5E9; margin: 24px 0; padding: 8px 18px; color: #334155; background: #F8FAFC; }
+    code { background: #F1F5F9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    pre { background: #0F172A; color: #F8FAFC; padding: 16px 20px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.5; margin: 22px 0; }
+    pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+    hr { border: 0; border-top: 1px solid #E2E8F0; margin: 32px 0; }
+    a { color: #0284C7; }
+  </style>
+</head>
+<body>
+  <article>
+<p class="kicker"><strong>BUILD AND LEARN AI · PART 7</strong></p>
+<h1>Article 7: Multi-Head Attention: Reading One Sentence From Several Angles</h1>
+<p><em>Build and Learn AI, Part 7. You can read this on its own, or start from the <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI Reading List</a>.</em></p>
+<p>At the end of <a href="https://anilmittal86.github.io/BuildandLearnAI/articles/06_qkv/">Part 6</a>, splitting <code>X</code> into <code>Q</code>, <code>K</code>, and <code>V</code> fixed the single-vector trap. <code>paid</code> stopped staring at itself and finally found <strong><code>riya</code> (<code>77%</code>)</strong>.</p>
+<p>Yet a single attention head hit a new bottleneck: <strong>one <code>100%</code> budget forces a trade-off.</strong></p>
+<p>When <code>paid</code> spent <strong><code>77%</code></strong> of its budget on <code>riya</code> (<em>who paid?</em>), only <strong><code>6%</code></strong> remained for <code>500</code> and <strong><code>7%</code></strong> for <code>rupees</code> (<em>how much?</em>). As a result, <code>paid</code>&#x27;s <code>Money</code> value collapsed from <strong><code>1.60</code> down to <code>0.45</code></strong>.</p>
+<p>To capture <em>who</em>, <em>how much</em>, and <em>where</em> at the same time, Transformers run <strong>Multi-Head Attention</strong>.</p>
+<hr>
+<h2>Two Teammates Checking One Receipt</h2>
+<p>Imagine forwarding a messy expense message to two teammates on your finance team: <em>&quot;Riya paid 500 rupees at bank.&quot;</em></p>
+<ul>
+<li><strong>Teammate 1</strong> checks only one question: <em>&quot;WHO paid?&quot;</em> They underline <strong><code>riya</code></strong> and note <code>Person = 1.94</code>.</li>
+<li><strong>Teammate 2</strong> checks a different question: <em>&quot;HOW MUCH money?&quot;</em> They underline <strong><code>500</code></strong> and <strong><code>rupees</code></strong> and note <code>Money = 1.61</code>.</li>
+</ul>
+<p>Neither teammate steals attention budget from the other. At the end, you paste both short notes side by side and turn them into one neat <code>4</code>-column summary line.</p>
+<p>That is Multi-Head Attention: several small <code>Q, K, V</code> heads running in parallel, each with its own <strong><code>100%</code></strong> attention budget.</p>
+<hr>
+<h2>Two Simple Shortcuts That Fail</h2>
+<ul>
+<li><strong>Make one bigger head (<code>d_k = 4</code>).</strong> Even with <code>48</code> weights (<code>3 × 4 × 4</code>), one head still has only one <code>softmax</code> row adding up to <code>100%</code>. Focusing hard on <code>riya</code> still starves <code>500</code> and <code>rupees</code>.</li>
+<li><strong>Duplicate the full <code>4</code>-column head twice.</strong> That gives two budgets, but doubles Q/K/V weights to <code>96</code> (<code>2 × 3 × 4 × 4</code>) and doubles compute.</li>
+</ul>
+<p>The clever fix is to <strong>split the width across heads</strong>. Two heads of width <code>d_k = 2</code> use <code>2 × 3 × (4 × 2) = 48</code> Q/K/V weights, the <strong>exact same count</strong> as one <code>4 × 4</code> head.</p>
+<p><em>(Real LLMs do this exact split: GPT-2 splits <code>768</code> into <code>12</code> heads of <code>64</code>; Llama 3 8B splits <code>4,096</code> into <code>32</code> heads of <code>128</code>.)</em></p>
+<hr>
+<h2>Same Table <code>X</code>, Split Into Two Specialist Heads</h2>
+<p>We reuse the exact same Sentence A table from Parts 5 and 6: <code>&quot;riya paid 500 rupees at bank&quot;</code> (<code>6 tokens × 4 features</code>: <code>[Money, Water, Action, Person]</code>).</p>
+<p>Now we create <strong>two tiny heads</strong>, each projecting <code>4</code> input columns down to <strong><code>d_k = 2</code></strong>:</p>
+<pre><code class="language-text">Head 1 (&quot;WHO paid?&quot; -&gt; [Action, Person])
+  WQ1: Action asks for Person     ([0, 1])
+  WK1: Person shouts tag 2x       ([0, 2])
+  WV1: Passes [Action, Person]    (1x scale)
+
+Head 2 (&quot;HOW MUCH?&quot; -&gt; [Money, Water])
+  WQ2: Money/Water search matches (1x scale)
+  WK2: Money/Water tags           (1x scale)
+  WV2: Passes [Money, Water]      (1x scale)</code></pre>
+<p><strong>A warning:</strong> in a real Transformer, every head learns its own <code>W_Q</code>, <code>W_K</code>, <code>W_V</code> weights automatically during training (nobody labels Head 1 &quot;WHO?&quot; or Head 2 &quot;HOW MUCH?&quot;). We use simple <code>0</code>, <code>1</code>, and <code>2</code> weights here so you can check every step by hand.</p>
+<p>Look at how <code>paid</code>&#x27;s attention budget opens up once each head gets its own <code>100%</code>:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/07_multi_head_attention/assets/01_one_budget_vs_two_heads.png" alt="Where paid looks: one crowded budget vs two specialist heads"><figcaption>Figure 1. Left (Part 6): one shared budget puts <code>77%</code> on <code>riya</code>, leaving only <code>13%</code> for <code>500 + rupees</code>. Middle &amp; Right (Part 7): Head 1 gives <code>97%</code> to <code>riya</code>, while Head 2 independently gives <code>60%</code> to <code>500 + rupees</code>.</figcaption></figure>
+<hr>
+<h2>Step by Step: Running Both Heads on <code>paid</code></h2>
+<p>Each head runs the exact same formula from Part 6, except <strong><code>√d_k = √2 ≈ 1.414</code></strong>:</p>
+<ul>
+<li><strong>Head 1 (<code>&quot;WHO?&quot;</code>):</strong> <code>Q1[&quot;paid&quot;]</code> (<code>[0, 1.8]</code>) matches <code>K1[&quot;riya&quot;]</code> (<code>[0, 4.0]</code>) for a score of <strong><code>5.09</code></strong>. After <code>softmax</code>, <code>riya</code> takes <strong><code>96.7%</code></strong>, giving <code>O1[&quot;paid&quot;] = [Action = 0.21, Person = 1.94]</code>.</li>
+<li><strong>Head 2 (<code>&quot;HOW MUCH?&quot;</code>):</strong> <code>Q2[&quot;paid&quot;]</code> (<code>[1.6, 0]</code>) matches <code>rupees</code> (<code>2.26</code>), <code>500</code> (<code>2.04</code>), and <code>paid</code> (<code>1.81</code>). After <code>softmax</code>, <code>rupees</code> (<code>33.5%</code>) and <code>500</code> (<code>26.7%</code>) take <strong><code>60.2%</code></strong>, giving <code>O2[&quot;paid&quot;] = [Money = 1.61, Water = 0.11]</code>.</li>
+</ul>
+<p>Next, glue both <code>6 × 2</code> head outputs side by side (<strong><code>Concat</code></strong> → shape <strong><code>6 × 4</code></strong>) and multiply by <strong><code>W_O</code></strong> (<code>4 × 4</code>):</p>
+<pre><code class="language-text">MultiHead(X) = Concat(head_1, head_2) @ W_O</code></pre>
+<p>Read it from the inside out: run each head separately, stick their outputs side by side so width returns to <code>d_model = 4</code>, then let <strong><code>W_O</code></strong> mix and align the columns.</p>
+<p>In our toy demo, <code>W_O</code> simply reorders <code>[Action, Person, Money, Water]</code> back to the original <code>[Money, Water, Action, Person]</code> layout. In real models, <code>W_O</code> is learned so heads can blend their findings freely.</p>
+<p>Trace the exact numbers and shapes for <strong><code>paid</code></strong> from start to finish:</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/07_multi_head_attention/assets/02_multi_head_flow.png" alt="How two heads combine back into one row for paid"><figcaption>Figure 2. <code>X[&quot;paid&quot;]</code> (width <code>4</code>) feeds both specialist heads (<code>d_k = 2</code> each), concatenates back to width <code>4</code>, and passes through <code>W_O</code> so the output shape matches the input <code>(6 × 4)</code>.</figcaption></figure>
+<p>Compare what <strong><code>paid</code></strong> actually remembers in Part 6 (1 head) versus Part 7 (2 heads):</p>
+<figure><img src="https://anilmittal86.github.io/BuildandLearnAI/articles/07_multi_head_attention/assets/03_paid_output_comparison.png" alt="What paid actually remembers after attention"><figcaption>Figure 3. One head (Part 6, grey) kept <code>Person</code> strong (<code>1.55</code>) but starved <code>Money</code> (<code>0.45</code>). Two heads (Part 7, teal) keep both <code>Money</code> (<code>1.61</code>) and <code>Person</code> (<code>1.94</code>) strong.</figcaption></figure>
+<hr>
+<h2>Core Multi-Head Attention in NumPy</h2>
+<pre><code class="language-python">import numpy as np  # Load NumPy for matrix multiplies and math
+
+def softmax(x, axis=-1):  # Turn scores into percentages summing to 100%
+    shifted = x - np.max(x, axis=axis, keepdims=True)  # keeps exp() safe
+    exps = np.exp(shifted)  # bigger score -&gt; bigger positive value
+    return exps / np.sum(exps, axis=axis, keepdims=True)  # rows sum to 1
+
+def one_head(X, W_Q, W_K, W_V):  # Exact Q, K, V attention from Part 6
+    Q, K, V = X @ W_Q, X @ W_K, X @ W_V  # Project X into Q, K, V (6 x d_k)
+    scores = (Q @ K.T) / np.sqrt(K.shape[1])  # Scale by sqrt(d_k), here sqrt(2)
+    weights = softmax(scores, axis=-1)  # Each row sums to 100%
+    return scores, weights, weights @ V  # Scores, weights, and head output
+
+def multi_head(X, heads, W_O):  # Run all heads, glue outputs, mix with W_O
+    results = [one_head(X, wq, wk, wv) for wq, wk, wv in heads]  # Parallel heads
+    concat = np.concatenate([r[2] for r in results], axis=-1)  # (6, 2)+(6, 2)-&gt;(6, 4)
+    return results, concat, concat @ W_O  # Return heads, concat, final (6, 4)</code></pre>
+<p>Notice <code>concat @ W_O</code> keeps the exact <code>(6 × 4)</code> shape of <code>X</code>, so Transformer layers can stack one right on top of another.</p>
+<hr>
+<h2>Build and Learn: Run Multi-Head Attention in Colab (15 Minutes or Less)</h2>
+<p>No GPU is needed.</p>
+<p>👉 <strong><a href="https://colab.research.google.com/github/anilmittal86/BuildandLearnAI/blob/main/articles/07_multi_head_attention/07_multi_head_attention.ipynb">Open in Google Colab</a></strong></p>
+<p>Run the cells from top to bottom with Shift + Enter:</p>
+<ol>
+<li><strong>Setup (collapsed):</strong> hides the plotting helpers.</li>
+<li><strong>Same <code>X</code> + 2 tiny heads:</strong> define <code>WQ1..WV2</code> (<code>4 × 2</code>) and <code>W_O</code> (<code>4 × 4</code>); confirm total Q/K/V weights equal <code>48</code>.</li>
+<li><strong>Run <code>multi_head</code>:</strong> compare Part 6 (<code>Money 0.45, Person 1.55</code>) vs. Part 7 (<code>Money 1.61, Person 1.94</code>).</li>
+<li><strong>Plot Figures 1–3:</strong> plus a bonus dual <code>6 × 6</code> heatmap for both heads side by side.</li>
+<li><strong>Try it yourself:</strong> switch <code>watch_word</code> to <code>&quot;bank&quot;</code> or <code>&quot;rupees&quot;</code> to see how both heads read each word (<code>bank</code> shifts Money from <code>1.00</code> to <code>1.40</code> in Head 2!).</li>
+</ol>
+<hr>
+<h2>The Simple Takeaway</h2>
+<ul>
+<li><strong>One head forces one trade-off.</strong> A single <code>100%</code> budget lets <code>paid</code> find <code>riya</code> or <code>500 rupees</code>, not both.</li>
+<li><strong>Split the width, keep the weight count.</strong> Two heads of width <code>2</code> use the exact same <code>48</code> Q/K/V parameters as one head of width <code>4</code>.</li>
+<li><strong>Concatenate and mix with <code>W_O</code>.</strong> Gluing heads back together restores the exact <code>(tokens × d_model)</code> shape so layers can stack cleanly.</li>
+</ul>
+<h2>What&#x27;s Still Broken?</h2>
+<p>Look closely at the two attention charts for <strong><code>paid</code></strong> above:</p>
+<ul>
+<li><strong><code>paid</code> is peeking into the future.</strong> To understand itself, <code>paid</code> reads <code>500</code>, <code>rupees</code>, and <code>bank</code>, words that sit <em>after</em> it in the sentence.</li>
+<li><strong>That breaks text generation.</strong> Reading a finished sentence (like BERT) allows peeking ahead, yet generating the next word one token at a time (like GPT or Claude) cannot see words that haven&#x27;t been written yet.</li>
+<li><strong>During training, peeking lets the model cheat.</strong> If position <code>2</code> can see position <code>3</code>, predicting the next token becomes trivial copying instead of real language learning.</li>
+</ul>
+<p>In <strong>Part 8</strong>, we add <strong>Causal Masking</strong> — blocking future tokens so every word can only look at itself and what came before it.</p>
+<hr>
+<blockquote><p><strong>Read the full series:</strong> <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI — Complete Reading List</a><br>
+<strong>Up next (Part 8):</strong> Causal Masking — How Transformers stop future words from leaking into the past during text generation.</p></blockquote>
+  </article>
+</body>
+</html>

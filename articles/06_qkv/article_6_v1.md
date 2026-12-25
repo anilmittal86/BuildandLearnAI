@@ -196,15 +196,15 @@ Run the cells from top to bottom with Shift + Enter:
 
 ## What's Still Broken?
 
-We fixed the single-vector bottleneck, yet we still treated **`softmax`** like a black box:
+We fixed the single-vector bottleneck, yet **one single attention head** can only chase one question at a time:
 
-* **Extreme scores crush every other word.** Without scaling by `√d_k`, a score of `40` instead of `4.25` pushes `softmax` to `100%` on one word and `0%` everywhere else, freezing learning.
-* **Huge numbers crash `exp()`.** Skip subtracting the row maximum, and `np.exp(1000)` overflows straight to `inf` or `NaN`.
-* **No control over sharpness.** Sometimes you want sharp focus on one clue; other times you want a softer spread across several words.
+* **One `100%` budget forces a trade-off.** In Sentence A, `paid` spent **`77%`** of its budget on `riya` (*who paid?*), leaving only **`6%`** for `500` and **`7%`** for `rupees` (*how much was paid?*).
+* **One output vector mixes conflicting clues.** After `paid` pulled in `riya`, its `Money` value collapsed from **`1.60` down to `0.45`**.
+* **Real sentences hold several links at once.** A verb often needs its subject (*who?*), its amount (*how much?*), and its place (*where?*) simultaneously.
 
-In **Part 7**, we open up **Softmax**: why `exp()` works, why `√d_k` scaling keeps gradients alive, and how **temperature** dials focus from sharp to smooth.
+In **Part 7**, we build **Multi-Head Attention** — running multiple Q, K, and V heads in parallel so `paid` tracks **who paid** (`riya`) and **how much** (`500 rupees`) at the exact same time.
 
 ---
 
 > **Read the full series:** [Build and Learn AI — Complete Reading List](https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4)
-> **Up next (Part 7):** Softmax — How raw attention scores become safe, sharp, or smooth percentages (and why `√d_k` keeps training from freezing).
+> **Up next (Part 7):** Multi-Head Attention — How running parallel Q, K, and V heads lets one word track *who*, *how much*, and *where* at the same time.

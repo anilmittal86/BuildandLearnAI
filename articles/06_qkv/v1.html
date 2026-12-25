@@ -180,16 +180,16 @@ def qkv_attention(X, W_Q, W_K, W_V):  # Scaled dot-product attention with Q, K, 
 <li><strong>Training learns what to look for.</strong> By adjusting <code>W_Q</code>, <code>W_K</code>, and <code>W_V</code>, the model decides its own matching rules instead of relying on raw word overlap.</li>
 </ul>
 <h2>What&#x27;s Still Broken?</h2>
-<p>We fixed the single-vector bottleneck, yet we still treated <strong><code>softmax</code></strong> like a black box:</p>
+<p>We fixed the single-vector bottleneck, yet <strong>one single attention head</strong> can only chase one question at a time:</p>
 <ul>
-<li><strong>Extreme scores crush every other word.</strong> Without scaling by <code>√d_k</code>, a score of <code>40</code> instead of <code>4.25</code> pushes <code>softmax</code> to <code>100%</code> on one word and <code>0%</code> everywhere else, freezing learning.</li>
-<li><strong>Huge numbers crash <code>exp()</code>.</strong> Skip subtracting the row maximum, and <code>np.exp(1000)</code> overflows straight to <code>inf</code> or <code>NaN</code>.</li>
-<li><strong>No control over sharpness.</strong> Sometimes you want sharp focus on one clue; other times you want a softer spread across several words.</li>
+<li><strong>One <code>100%</code> budget forces a trade-off.</strong> In Sentence A, <code>paid</code> spent <strong><code>77%</code></strong> of its budget on <code>riya</code> (<em>who paid?</em>), leaving only <strong><code>6%</code></strong> for <code>500</code> and <strong><code>7%</code></strong> for <code>rupees</code> (<em>how much was paid?</em>).</li>
+<li><strong>One output vector mixes conflicting clues.</strong> After <code>paid</code> pulled in <code>riya</code>, its <code>Money</code> value collapsed from <strong><code>1.60</code> down to <code>0.45</code></strong>.</li>
+<li><strong>Real sentences hold several links at once.</strong> A verb often needs its subject (<em>who?</em>), its amount (<em>how much?</em>), and its place (<em>where?</em>) simultaneously.</li>
 </ul>
-<p>In <strong>Part 7</strong>, we open up <strong>Softmax</strong>: why <code>exp()</code> works, why <code>√d_k</code> scaling keeps gradients alive, and how <strong>temperature</strong> dials focus from sharp to smooth.</p>
+<p>In <strong>Part 7</strong>, we build <strong>Multi-Head Attention</strong> — running multiple Q, K, and V heads in parallel so <code>paid</code> tracks <strong>who paid</strong> (<code>riya</code>) and <strong>how much</strong> (<code>500 rupees</code>) at the exact same time.</p>
 <hr>
 <blockquote><p><strong>Read the full series:</strong> <a href="https://medium.com/@anil_iitkgp/list/build-and-learn-ai-7b9b5b66b5e4">Build and Learn AI — Complete Reading List</a><br>
-<strong>Up next (Part 7):</strong> Softmax — How raw attention scores become safe, sharp, or smooth percentages (and why <code>√d_k</code> keeps training from freezing).</p></blockquote>
+<strong>Up next (Part 7):</strong> Multi-Head Attention — How running parallel Q, K, and V heads lets one word track <em>who</em>, <em>how much</em>, and <em>where</em> at the same time.</p></blockquote>
   </article>
 </body>
 </html>

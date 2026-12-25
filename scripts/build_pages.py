@@ -52,6 +52,11 @@ ARTICLES = [
         "md": "article_6_v1.md",
         "part": "Part 6",
     },
+    {
+        "dir": "articles/07_multi_head_attention",
+        "md": "article_7_v1.md",
+        "part": "Part 7",
+    },
 ]
 
 
@@ -95,6 +100,11 @@ ARTICLES_V1 = [
         "dir": "articles/06_qkv",
         "md": "article_6_v1.md",
         "part": "Part 6",
+    },
+    {
+        "dir": "articles/07_multi_head_attention",
+        "md": "article_7_v1.md",
+        "part": "Part 7",
     },
 ]
 
