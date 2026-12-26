@@ -67,7 +67,14 @@
 <p><em>(Real LLMs do this exact split: GPT-2 splits <code>768</code> into <code>12</code> heads of <code>64</code>; Llama 3 8B splits <code>4,096</code> into <code>32</code> heads of <code>128</code>.)</em></p>
 <hr>
 <h2>Same Table <code>X</code>, Split Into Two Specialist Heads</h2>
-<p>We reuse the exact same Sentence A table from Parts 5 and 6: <code>&quot;riya paid 500 rupees at bank&quot;</code> (<code>6 tokens × 4 features</code>: <code>[Money, Water, Action, Person]</code>).</p>
+<p>We reuse the exact same Sentence A table <code>X</code> from Parts 5 and 6: <code>&quot;riya paid 500 rupees at bank&quot;</code> (<code>6 tokens × 4 features</code>, where the column labels are invented for readability — real models learn unlabelled dimensions):</p>
+<pre><code class="language-text">Token   | [ Money, Water, Action, Person ]
+riya    | [  0.1,   0.0,   0.2,    2.0  ]
+paid    | [  1.6,   0.0,   1.8,    0.1  ]
+500     | [  1.8,   0.0,   0.1,    0.0  ]
+rupees  | [  2.0,   0.0,   0.1,    0.0  ]
+at      | [  0.1,   0.1,   0.1,    0.1  ]
+bank    | [  1.0,   1.0,   0.0,    0.0  ]</code></pre>
 <p>Now we create <strong>two tiny heads</strong>, each projecting <code>4</code> input columns down to <strong><code>d_k = 2</code></strong>:</p>
 <pre><code class="language-text">Head 1 (&quot;WHO paid?&quot; -&gt; [Action, Person])
   WQ1: Action asks for Person     ([0, 1])

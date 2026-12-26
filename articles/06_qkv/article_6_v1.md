@@ -43,7 +43,17 @@ Keeping **all three** (`Q`, `K`, and `V`) lets matching stay sharp without disto
 
 ## Same Table `X`, Plus Three Tiny Role Matrices
 
-We reuse the exact same Sentence A table from Part 5: `"riya paid 500 rupees at bank"` (`6 tokens × 4 features`: `[Money, Water, Action, Person]`).
+We reuse the exact same Sentence A table `X` from Part 5: `"riya paid 500 rupees at bank"` (`6 tokens × 4 features`, where the column labels are invented for readability — real models learn unlabelled dimensions):
+
+```text
+Token   | [ Money, Water, Action, Person ]
+riya    | [  0.1,   0.0,   0.2,    2.0  ]
+paid    | [  1.6,   0.0,   1.8,    0.1  ]
+500     | [  1.8,   0.0,   0.1,    0.0  ]
+rupees  | [  2.0,   0.0,   0.1,    0.0  ]
+at      | [  0.1,   0.1,   0.1,    0.1  ]
+bank    | [  1.0,   1.0,   0.0,    0.0  ]
+```
 
 To build `Q`, `K`, and `V`, we multiply `X` by three small trainable matrices: **`W_Q`**, **`W_K`**, and **`W_V`**. Each has shape **`4 × 3`**, turning 4 input features into 3 role columns (`[Money, Water, Person]`).
 

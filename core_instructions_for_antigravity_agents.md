@@ -95,7 +95,7 @@ This series is a living project and will be updated as we go along. Agents shoul
 * **Spell out indices, shapes & honesty caveats (Part 5 Benchmark):**
   * Show why naive shortcuts fail first (e.g., *"Two Simple Ideas That Fail"*) before introducing the real mechanism.
   * Define every index (`i`, `j`, `k`), distinguish whole rows (`X[j]`) from single entries (`X[j, k]`), state matrix shapes (`tokens × features` vs. `tokens × tokens`), and walk through nested matrix formulas from the inside out.
-  * Use DataFrame-style toy tables to make math hand-checkable, include a clear warning whenever column labels are invented for teaching, and verify **every** printed cell in Python.
+  * Use DataFrame-style toy tables to make math hand-checkable, include a clear warning whenever column labels are invented for teaching, **always reprint reused input tables (like `X`) inside any article that multiplies them so standalone readers never have to jump back**, and verify **every** printed cell in Python.
 
 ### Core Code in Articles
 * Concise Python/NumPy snippets (≤25 lines) are welcome inside `.md` drafts whenever they build real ML-engineer intuition.

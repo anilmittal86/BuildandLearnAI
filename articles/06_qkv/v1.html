@@ -75,7 +75,14 @@
 <p>Keeping <strong>all three</strong> (<code>Q</code>, <code>K</code>, and <code>V</code>) lets matching stay sharp without distorting the final meaning.</p>
 <hr>
 <h2>Same Table <code>X</code>, Plus Three Tiny Role Matrices</h2>
-<p>We reuse the exact same Sentence A table from Part 5: <code>&quot;riya paid 500 rupees at bank&quot;</code> (<code>6 tokens × 4 features</code>: <code>[Money, Water, Action, Person]</code>).</p>
+<p>We reuse the exact same Sentence A table <code>X</code> from Part 5: <code>&quot;riya paid 500 rupees at bank&quot;</code> (<code>6 tokens × 4 features</code>, where the column labels are invented for readability — real models learn unlabelled dimensions):</p>
+<pre><code class="language-text">Token   | [ Money, Water, Action, Person ]
+riya    | [  0.1,   0.0,   0.2,    2.0  ]
+paid    | [  1.6,   0.0,   1.8,    0.1  ]
+500     | [  1.8,   0.0,   0.1,    0.0  ]
+rupees  | [  2.0,   0.0,   0.1,    0.0  ]
+at      | [  0.1,   0.1,   0.1,    0.1  ]
+bank    | [  1.0,   1.0,   0.0,    0.0  ]</code></pre>
 <p>To build <code>Q</code>, <code>K</code>, and <code>V</code>, we multiply <code>X</code> by three small trainable matrices: <strong><code>W_Q</code></strong>, <strong><code>W_K</code></strong>, and <strong><code>W_V</code></strong>. Each has shape <strong><code>4 × 3</code></strong>, turning 4 input features into 3 role columns (<code>[Money, Water, Person]</code>).</p>
 <p><strong>A warning:</strong> in a real model, <code>W_Q</code>, <code>W_K</code>, and <code>W_V</code> start random and are learned during training (for example, projecting <code>768</code> columns down to <code>d_k = 64</code>). Here we pick simple <code>0</code>, <code>1</code>, and <code>2</code> weights so you can trace every multiply in your head:</p>
 <pre><code class="language-text">W_Q (what to search for)     W_K (tag to advertise)       W_V (clean info to pass)

@@ -40,7 +40,17 @@ The clever fix is to **split the width across heads**. Two heads of width `d_k =
 
 ## Same Table `X`, Split Into Two Specialist Heads
 
-We reuse the exact same Sentence A table from Parts 5 and 6: `"riya paid 500 rupees at bank"` (`6 tokens × 4 features`: `[Money, Water, Action, Person]`).
+We reuse the exact same Sentence A table `X` from Parts 5 and 6: `"riya paid 500 rupees at bank"` (`6 tokens × 4 features`, where the column labels are invented for readability — real models learn unlabelled dimensions):
+
+```text
+Token   | [ Money, Water, Action, Person ]
+riya    | [  0.1,   0.0,   0.2,    2.0  ]
+paid    | [  1.6,   0.0,   1.8,    0.1  ]
+500     | [  1.8,   0.0,   0.1,    0.0  ]
+rupees  | [  2.0,   0.0,   0.1,    0.0  ]
+at      | [  0.1,   0.1,   0.1,    0.1  ]
+bank    | [  1.0,   1.0,   0.0,    0.0  ]
+```
 
 Now we create **two tiny heads**, each projecting `4` input columns down to **`d_k = 2`**:
 
